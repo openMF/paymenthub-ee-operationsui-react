@@ -48,8 +48,7 @@ describe('Transfers tab', () => {
     expect(await screen.findByText('1–10 of 45')).toBeInTheDocument()
     expect(screen.getByText('payee-1')).toBeInTheDocument()
 
-    const buttons = screen.getAllByRole('button')
-    await userEvent.click(buttons[buttons.length - 1])
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
 
     expect(await screen.findByText('11–20 of 45')).toBeInTheDocument()
     expect(api.fetchTransfers).toHaveBeenLastCalledWith({ page: 1, size: 10, status: undefined, payerDfspId: undefined })

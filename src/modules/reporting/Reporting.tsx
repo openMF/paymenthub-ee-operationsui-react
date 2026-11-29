@@ -10,6 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import StatusBadge from '@/components/shared/StatusBadge'
 import LoadError, { NotAvailable } from '@/components/shared/LoadError'
 import { fetchMainBatches, fetchTransfers } from '@/lib/api/paymentHub'
+
+// the volume chart counts the latest transfers (it counted 20, unlabelled)
+const LATEST_TRANSFERS = 100
 import type { MainBatch } from '@/modules/payment-hub/types'
 import { formatAmount } from '@/lib/formatAmount'
 import { formatTime, withTimeZone } from '@/lib/formatTime'
@@ -87,7 +90,7 @@ export default function Reporting() {
 
   const { data: transferData, isError: isTransfersError, error: transfersError } = useQuery({
     queryKey: ['transfers', 'latest'],
-    queryFn: () => fetchTransfers(),
+    queryFn: () => fetchTransfers({ size: LATEST_TRANSFERS }),
   })
 
   const batches: MainBatch[] = batchData?.data ?? []
@@ -125,7 +128,10 @@ export default function Reporting() {
         {/* Transaction Volume Over Time */}
         <Card className="flex-3 min-w-0">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-gray-700">Transaction Volume Over Time</CardTitle>
+            <CardTitle className="text-sm font-semibold text-gray-700">
+              Transaction Volume Over Time
+              {(transferData?.totalElements ?? 0) > transfers.length && ` (latest ${transfers.length} transfers)`}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>

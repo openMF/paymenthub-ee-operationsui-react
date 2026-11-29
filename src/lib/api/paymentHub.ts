@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 import apiClient from './client'
-import type { BatchSummary, BatchTransfer, MainBatch } from '@/modules/payment-hub/types'
+import type { BatchSummary, BatchTransfer, MainBatch, Transfer } from '@/modules/payment-hub/types'
 
 export const fetchMainBatches = async (): Promise<{ data: MainBatch[] }> => {
   const response = await apiClient.get('/batches')
@@ -12,16 +12,23 @@ export const fetchMainBatches = async (): Promise<{ data: MainBatch[] }> => {
  * paged that in the browser, so it never showed older transfers and the filters missed them (PHEE-535).
  * `page` is 0-based.
  */
+export interface TransfersPage {
+  content: Transfer[]
+  /** Right only with the BFF fix for PHEE-504; before it, the BFF put its page count here. */
+  totalElements: number
+}
+
 export const fetchTransfers = async ({
   page = 0,
   size = 20,
   status,
   payerDfspId,
-}: { page?: number; size?: number; status?: string; payerDfspId?: string } = {}) => {
+}: { page?: number; size?: number; status?: string; payerDfspId?: string } = {}): Promise<TransfersPage> => {
   const response = await apiClient.get('/transfers', {
     params: { page, size, ...(status ? { status } : {}), ...(payerDfspId ? { payerDfspId } : {}) },
   })
-  return response.data
+  const body = response.data ?? {}
+  return { content: body.content ?? [], totalElements: body.totalElements ?? 0 }
 }
 
 export const fetchBatchTransactions = async (batchId: string) => {
