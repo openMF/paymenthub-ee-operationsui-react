@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 import apiClient from './client'
-import type { BatchSummary, BatchTransfer, MainBatch, Transfer } from '@/modules/payment-hub/types'
+import type { BatchSummary, BatchTransfer, MainBatch, Transfer, TransferDetail } from '@/modules/payment-hub/types'
 
 export const fetchMainBatches = async (): Promise<{ data: MainBatch[] }> => {
   const response = await apiClient.get('/batches')
@@ -115,4 +115,11 @@ export const fetchBatchTransfers = async (batchId: string): Promise<BatchTransfe
     }
   }
   return [...byId.values()]
+}
+
+/** One transfer with its workflow's tasks and variables, by its workflow instance key (PHEE-539). */
+export const fetchTransferDetail = async (workflowInstanceKey: string): Promise<TransferDetail> => {
+  const response = await apiClient.get(`/transfer/${encodeURIComponent(workflowInstanceKey)}`)
+  const body = response.data ?? {}
+  return { transfer: body.transfer ?? null, tasks: body.tasks ?? [], variables: body.variables ?? [] }
 }

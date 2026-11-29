@@ -82,4 +82,29 @@ export interface Transfer {
   errorInformation: string | null
   batchId: string | null
   clientCorrelationId: string | null
+  /** The transfer's workflow; its detail is looked up by this. */
+  workflowInstanceKey?: number | null
+}
+
+/** A workflow variable the importer recorded for a transfer. */
+export interface TransferVariable {
+  id: number
+  name: string
+  value: string | null
+  timestamp: number | null
+}
+
+/** A workflow task the importer recorded for a transfer. */
+export interface TransferTask {
+  id: number
+  type?: string | null
+  elementId?: string | null
+  timestamp: number | null
+}
+
+/** GET /transfer/{workflowInstanceKey}: the transfer, its tasks and its variables. */
+export interface TransferDetail {
+  transfer: Transfer | null
+  tasks: TransferTask[]
+  variables: TransferVariable[]
 }

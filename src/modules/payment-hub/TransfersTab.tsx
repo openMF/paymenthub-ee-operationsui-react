@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchTransfers } from '@/lib/api/paymentHub'
 import { TENANTS } from '@/config/constants'
@@ -26,6 +27,7 @@ const formatField = (value: string | null) =>
   !value || value === 'null' ? '-' : value
 
 export default function TransfersTab() {
+  const navigate = useNavigate()
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [payerFilter, setPayerFilter] = useState<string>('all')
   const [page, setPage] = useState(1)
@@ -162,7 +164,19 @@ export default function TransfersTab() {
               : rows.length > 0
                 ? rows.map((transfer) => (
                     <TableRow key={transfer.id}>
-                      <TableCell className="font-medium">{transfer.transactionId}</TableCell>
+                      <TableCell className="font-medium">
+                        {transfer.workflowInstanceKey ? (
+                          <button
+                            type="button"
+                            className="text-[#1565C0] hover:underline"
+                            onClick={() => navigate(`/payment-hub/transfer/${transfer.workflowInstanceKey}`)}
+                          >
+                            {transfer.transactionId}
+                          </button>
+                        ) : (
+                          transfer.transactionId
+                        )}
+                      </TableCell>
                       <TableCell>{formatTime(transfer.startedAt)}</TableCell>
                       <TableCell>{formatTime(transfer.completedAt)}</TableCell>
                       <TableCell>{formatField(transfer.batchId)}</TableCell>

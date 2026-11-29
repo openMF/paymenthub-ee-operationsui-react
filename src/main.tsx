@@ -13,6 +13,7 @@ import LoginPage from '@/pages/LoginPage'
 import Dashboard from '@/pages/Dashboard'
 import PaymentHub from '@/pages/PaymentHub'
 import BatchDetail from '@/pages/BatchDetail'
+import TransferDetail from '@/modules/payment-hub/TransferDetail'
 import Vouchers from '@/pages/Vouchers'
 import AccountMapper from '@/pages/AccountMapper'
 import G2PConfig from '@/pages/G2PConfig'
@@ -56,6 +57,7 @@ const router = createBrowserRouter([
               { index: true, element: <Dashboard /> },
               { path: 'payment-hub', element: <PaymentHub /> },
               { path: 'payment-hub/batch/:batchId', element: <BatchDetail /> },
+              { path: 'payment-hub/transfer/:workflowInstanceKey', element: <TransferDetail /> },
               { path: 'vouchers', element: <Vouchers /> },
               { path: 'account-mapper', element: <AccountMapper /> },
               { path: 'g2p-config', element: <G2PConfig /> },
