@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { fetchMainBatches } from '@/lib/api/paymentHub'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { fetchMainBatches, LATEST_BATCHES } from '@/lib/api/paymentHub'
 import type { MainBatch } from './types'
 import StatusBadge from '@/components/shared/StatusBadge'
 import {
@@ -34,21 +34,26 @@ export default function MainBatchesTab() {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
 
-  // the BFF pages: older batches were unreachable when only its first page was loaded (PHEE-534)
-  const { data: apiData, isLoading, isError, error } = useQuery({
-    queryKey: ['mainBatches', page, perPage],
-    queryFn: () => fetchMainBatches({ offset: (page - 1) * perPage, limit: perPage }),
+  // Without a status filter, the BFF pages (older batches were unreachable when only its first page was loaded,
+  // PHEE-534). The BFF can't filter by status, so with one the latest batches are filtered and paged here,
+  // and the counter says so.
+  const filtering = statusFilter !== 'all'
+  const { data: apiData, isLoading, isError, error, isPlaceholderData } = useQuery({
+    queryKey: filtering ? ['mainBatches', 'latest'] : ['mainBatches', page, perPage],
+    queryFn: () =>
+      filtering ? fetchMainBatches({ limit: LATEST_BATCHES }) : fetchMainBatches({ offset: (page - 1) * perPage, limit: perPage }),
+    // the previous page stays on screen while the next one loads
+    placeholderData: keepPreviousData,
   })
 
-  const rows: MainBatch[] = apiData?.data ?? []
-  const totalCount: number = apiData?.totalBatches ?? 0
-
-  // the BFF has no status filter: it applies to the page shown
-  const filtered = rows.filter(
-    (b) => statusFilter === 'all' || b.status === statusFilter
-  )
+  const loaded: MainBatch[] = apiData?.data ?? []
+  const filtered = filtering ? loaded.filter((b) => b.status === statusFilter) : loaded
+  const totalCount: number = filtering ? filtered.length : (apiData?.totalBatches ?? 0)
   const totalPages = Math.max(1, Math.ceil(totalCount / perPage))
-  const paginated = filtered
+  // a page past the end (fewer batches than before) shows the last one
+  const currentPage = Math.min(page, totalPages)
+  const paginated = filtering ? filtered.slice((currentPage - 1) * perPage, currentPage * perPage) : loaded
+  const firstShown = (currentPage - 1) * perPage + 1
 
   const exportRows: Record<string, unknown>[] = filtered.map((b) => ({
     'Batch Reference': b.batchId,
@@ -183,16 +188,15 @@ export default function MainBatchesTab() {
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>
-              {rows.length === 0
+              {paginated.length === 0
                 ? `0–0 of ${totalCount}`
-                : `${(page - 1) * perPage + 1}–${(page - 1) * perPage + rows.length} of ${totalCount}`
-              }
-              {statusFilter !== 'all' && ' (filter applies to this page)'}
+                : `${firstShown}–${firstShown + paginated.length - 1} of ${totalCount}`}
+              {filtering && ` in the latest ${loaded.length}`}
             </span>
-            <Button variant="outline" size="icon-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <Button variant="outline" size="icon-sm" aria-label="Previous page" disabled={currentPage <= 1 || isPlaceholderData} onClick={() => setPage(currentPage - 1)}>
               <ChevronLeft />
             </Button>
-            <Button variant="outline" size="icon-sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+            <Button variant="outline" size="icon-sm" aria-label="Next page" disabled={currentPage >= totalPages || isPlaceholderData} onClick={() => setPage(currentPage + 1)}>
               <ChevronRight />
             </Button>
           </div>

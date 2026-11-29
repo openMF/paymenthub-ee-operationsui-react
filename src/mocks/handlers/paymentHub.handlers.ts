@@ -12,8 +12,10 @@ export const paymentHubHandlers = [
     const params = new URL(request.url).searchParams
     const offset = Number(params.get('offset') ?? 0)
     const limit = Number(params.get('limit') ?? 10)
+    const batchId = params.get('batchId')
+    const matching = batchId ? mainBatches.filter((b) => b.batchId === batchId) : mainBatches
     return HttpResponse.json({
-      data: mainBatches.slice(offset, offset + limit),
+      data: matching.slice(offset, offset + limit),
       totalBatches: mainBatches.length,
       totalTransactions: mainBatches.reduce((sum, b) => sum + b.totalTransactions, 0),
       totalAmount: mainBatches.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0),

@@ -42,4 +42,18 @@ describe('BatchDetail', () => {
     const { fetchMainBatches } = await import('@/lib/api/paymentHub')
     expect(fetchMainBatches).toHaveBeenCalledWith({ batchId: 'B-1', limit: 1 })
   })
+
+  it('says so when the BFF has no such batch for the tenant, rather than show an empty batch', async () => {
+    const api = await import('@/lib/api/paymentHub')
+    vi.mocked(api.fetchMainBatches).mockResolvedValueOnce({ data: [], totalBatches: 0, totalTransactions: 0, totalAmount: 0 })
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/payment-hub/batch/B-9']}>
+          <Routes><Route path="/payment-hub/batch/:batchId" element={<BatchDetail />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText('Batch B-9 was not found for this tenant.')).toBeInTheDocument()
+  })
 })

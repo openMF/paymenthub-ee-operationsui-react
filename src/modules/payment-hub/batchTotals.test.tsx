@@ -10,18 +10,19 @@ import type { MainBatch } from './types'
 // batches when the BFF had 36, and older batches couldn't be reached.
 vi.mock('@/lib/api/paymentHub', () => ({
   fetchMainBatches: vi.fn(),
-  fetchTransfers: vi.fn(),
+  fetchTransfers: vi.fn().mockResolvedValue({ content: [] }),
   LATEST_BATCHES: 100,
 }))
 
 const api = await import('@/lib/api/paymentHub')
 const { default: MainBatchesTab } = await import('./MainBatchesTab')
 const { default: Dashboard } = await import('@/pages/Dashboard')
+const { default: Reporting } = await import('@/modules/reporting/Reporting')
 
 function batch(n: number): MainBatch {
   return {
     id: n, batchId: `batch-${n}`, totalTransactions: 4, ongoing: 0, failed: 0, completed: 4, totalAmount: 52,
-    completedAmount: 52, payerFsp: 'greenbank', status: 'COMPLETED', startedAt: null, completedAt: null,
+    completedAmount: 52, payerFsp: 'greenbank', status: n % 25 === 0 ? 'FAILED' : 'COMPLETED', startedAt: null, completedAt: null,
     registeringInstitutionId: null, correlationId: `c-${n}`,
   } as MainBatch
 }
@@ -61,11 +62,29 @@ describe('batch totals and paging', () => {
     renderWithClient(<MainBatchesTab />)
     expect(await screen.findByText('1–10 of 136')).toBeInTheDocument()
 
-    const buttons = screen.getAllByRole('button')
-    await userEvent.click(buttons[buttons.length - 1])
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
 
     expect(await screen.findByText('11–20 of 136')).toBeInTheDocument()
     expect(api.fetchMainBatches).toHaveBeenLastCalledWith({ offset: 10, limit: 10 })
     expect(screen.getByText('batch-11')).toBeInTheDocument()
+  })
+
+  it('with a status chosen, the list filters the latest batches and says so', async () => {
+    renderWithClient(<MainBatchesTab />)
+    await screen.findByText('1–10 of 136')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rejected' }))
+
+    // batches 25, 50, 75 and 100 of the latest 100 failed
+    expect(await screen.findByText('1–4 of 4 in the latest 100')).toBeInTheDocument()
+    expect(screen.getByText('batch-25')).toBeInTheDocument()
+  })
+
+  it('Reporting shows the BFF totals and says its rates cover the latest batches', async () => {
+    renderWithClient(<Reporting />)
+
+    expect(await screen.findByText('544')).toBeInTheDocument()
+    expect(screen.getByText(/7,072/)).toBeInTheDocument()
+    expect(screen.getByText('Success Rate (latest 100)')).toBeInTheDocument()
   })
 })
