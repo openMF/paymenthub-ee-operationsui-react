@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { AlertCircle, CheckCircle, Loader2, Pencil } from 'lucide-react'
@@ -48,15 +48,16 @@ export default function SelfServicePortal() {
 
   const beneficiary: BeneficiaryData | null = apiData ?? null
 
-  // Pre-fill form once data resolves
-  useEffect(() => {
-    if (beneficiary) {
-      setFinancialInstitution(beneficiary.financialInstitution)
-      setFinancialAddress(beneficiary.financialAddress)
-      setPaymentModality(beneficiary.paymentModality)
-      setBbic(beneficiary.bbic)
-    }
-  }, [beneficiary?.functionalId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Pre-fill the form when a beneficiary is loaded: adjusted during render, as React recommends, rather than in an
+  // effect, which rendered the empty form first
+  const [prefilledFor, setPrefilledFor] = useState<string | null>(null)
+  if (beneficiary && beneficiary.functionalId !== prefilledFor) {
+    setPrefilledFor(beneficiary.functionalId)
+    setFinancialInstitution(beneficiary.financialInstitution)
+    setFinancialAddress(beneficiary.financialAddress)
+    setPaymentModality(beneficiary.paymentModality)
+    setBbic(beneficiary.bbic)
+  }
 
   function resetToLoaded() {
     if (beneficiary) {

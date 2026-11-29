@@ -39,8 +39,10 @@ export function useKeycloak() {
 export default function KeycloakProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { toast } = useToast()
-  const [initialized, setInitialized] = useState(false)
-  const [authenticated, setAuthenticated] = useState(false)
+  // Already initialized by Login.tsx's ROPC flow in this tab session: start from its state (setting it inside the
+  // effect rendered twice for nothing)
+  const [initialized, setInitialized] = useState(() => keycloak.didInitialize)
+  const [authenticated, setAuthenticated] = useState(() => keycloak.didInitialize && (keycloak.authenticated ?? false))
   const [showTimeoutModal, setShowTimeoutModal] = useState(false)
   const refreshInFlightRef = useRef(false)
 
@@ -73,9 +75,7 @@ export default function KeycloakProvider({ children }: { children: ReactNode }) 
     // keycloak-js throws if init() is called a second time, so just read
     // its current state instead of re-initializing.
     if (keycloak.didInitialize) {
-      setAuthenticated(keycloak.authenticated ?? false)
       if (keycloak.token) persistTokens(keycloak)
-      setInitialized(true)
       return
     }
 

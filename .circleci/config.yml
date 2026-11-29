@@ -47,6 +47,7 @@ commands:
           command: |
             npm ci
             npx tsc --noEmit
+            npm run lint
             npm test -- --run
 
 jobs:
