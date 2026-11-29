@@ -137,3 +137,12 @@ export const fetchTransactionRequests = async ({
   const body = response.data ?? {}
   return { content: body.content ?? [], totalElements: body.totalElements ?? 0 }
 }
+
+/**
+ * How many transfers match, counted by the bff (one row fetched, `totalElements` read). Used for the failure rate by
+ * payee FSP on Reporting (PHEE-541). Needs the bff fix for PHEE-504, which makes `totalElements` the count.
+ */
+export const fetchTransferCount = async (filter: { payeeDfspId?: string; status?: string }): Promise<number> => {
+  const response = await apiClient.get('/transfers', { params: { page: 0, size: 1, ...filter } })
+  return response.data?.totalElements ?? 0
+}

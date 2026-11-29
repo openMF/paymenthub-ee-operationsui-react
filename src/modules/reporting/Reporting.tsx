@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   LineChart, Line,
+  BarChart, Bar,
   PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
   ResponsiveContainer,
@@ -8,8 +9,10 @@ import {
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import StatusBadge from '@/components/shared/StatusBadge'
-import LoadError, { NotAvailable } from '@/components/shared/LoadError'
-import { fetchMainBatches, fetchTransfers } from '@/lib/api/paymentHub'
+import LoadError from '@/components/shared/LoadError'
+import { fetchMainBatches, fetchTransferCount, fetchTransfers } from '@/lib/api/paymentHub'
+import { TENANTS } from '@/config/constants'
+import { buildAmountByInstitution, buildFailureRateByDfsp } from './reportingData'
 
 // the volume chart counts the latest transfers (it counted 20, unlabelled)
 const LATEST_TRANSFERS = 100
@@ -55,6 +58,18 @@ function buildVolumeData(transfers: { startedAt: number | null }[]) {
     }))
 }
 
+async function fetchFailureCountsByDfsp() {
+  return Promise.all(
+    TENANTS.map(async (dfsp) => {
+      const [total, failed] = await Promise.all([
+        fetchTransferCount({ payeeDfspId: dfsp }),
+        fetchTransferCount({ payeeDfspId: dfsp, status: 'FAILED' }),
+      ])
+      return { dfsp, total, failed }
+    }),
+  )
+}
+
 // ── KPI Card ───────────────────────────────────────────────────────────────
 
 function KpiCard({ label, value, trend, isLoading }: { label: string; value: string; trend: 'up' | 'down'; isLoading?: boolean }) {
@@ -93,6 +108,11 @@ export default function Reporting() {
     queryFn: () => fetchTransfers({ size: LATEST_TRANSFERS }),
   })
 
+  const { data: dfspCounts, isLoading: isDfspLoading, isError: isDfspError, error: dfspError } = useQuery({
+    queryKey: ['transferCounts', 'byPayeeDfsp'],
+    queryFn: fetchFailureCountsByDfsp,
+  })
+
   const batches: MainBatch[] = batchData?.data ?? []
   const transfers = transferData?.content ?? []
 
@@ -107,6 +127,8 @@ export default function Reporting() {
   const pieData = buildStatusBreakdown(batches)
   const volumeData = buildVolumeData(transfers)
   const failedBatches = batches.filter((b) => b.status === 'FAILED')
+  const institutionData = buildAmountByInstitution(batches)
+  const dfspData = buildFailureRateByDfsp(dfspCounts ?? [])
 
   return (
     <div className="space-y-6">
@@ -186,22 +208,56 @@ export default function Reporting() {
         </Card>
       </div>
 
-      {/* Row 3 — not connected yet: amount by ministry, failure rate by DFSP */}
+      {/* Row 3 — amount by registering institution (ministry), failure rate by payee DFSP (PHEE-541) */}
       <div className="flex gap-4">
         <Card className="flex-1 min-w-0">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-gray-700">Amount Disbursed by Ministry</CardTitle>
+            <CardTitle className="text-sm font-semibold text-gray-700">
+              Amount Disbursed by Ministry
+              <span className="font-normal text-gray-500"> (registering institution, {totalBatches} batches)</span>
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <NotAvailable what="This report is" />
+            {institutionData.length === 0 ? (
+              <p className="py-16 text-center text-sm text-muted-foreground">{isBatchesLoading ? 'Loading…' : 'No batches.'}</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={institutionData} margin={{ top: 4, right: 16, bottom: 0, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey="institution" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={(v) => formatAmount(Number(v))} />
+                  <Bar dataKey="amount" name="Amount" fill="#1565C0" />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
         <Card className="flex-1 min-w-0">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-gray-700">Failure Rate by DFSP</CardTitle>
+            <CardTitle className="text-sm font-semibold text-gray-700">
+              Failure Rate by DFSP
+              <span className="font-normal text-gray-500"> (payee, all transfers)</span>
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <NotAvailable what="This report is" />
+            {isDfspError ? (
+              <LoadError what="the failure rates" error={dfspError} />
+            ) : dfspData.length === 0 ? (
+              <p className="py-16 text-center text-sm text-muted-foreground">{isDfspLoading ? 'Loading…' : 'No transfers.'}</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={dfspData} margin={{ top: 4, right: 16, bottom: 0, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey="dfsp" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} unit="%" />
+                  <Tooltip
+                    formatter={(v, _name, item) => [`${v}% (${item.payload.failed} of ${item.payload.total})`, 'Failed']}
+                  />
+                  <Bar dataKey="rate" name="Failed" fill="#ef4444" />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
       </div>
