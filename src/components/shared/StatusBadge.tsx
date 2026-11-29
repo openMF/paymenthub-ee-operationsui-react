@@ -10,6 +10,13 @@ const statusStyles: Record<string, string> = {
   Failed: 'bg-red-100 text-red-700',
   FAILED: 'bg-red-100 text-red-700',
   Unknown: 'bg-gray-100 text-gray-600',
+  // Transaction request states (bff TransactionRequestState)
+  INITIATED: 'bg-yellow-100 text-yellow-700',
+  RECEIVED: 'bg-blue-100 text-blue-700',
+  REQUEST_ACCEPTED: 'bg-blue-100 text-blue-700',
+  ACCEPTED: 'bg-blue-100 text-blue-700',
+  REJECTED: 'bg-red-100 text-red-700',
+  SUCCESS: 'bg-green-100 text-green-700',
   // Voucher statuses
   Active: 'bg-green-100 text-green-700',
   Inactive: 'bg-gray-100 text-gray-600',

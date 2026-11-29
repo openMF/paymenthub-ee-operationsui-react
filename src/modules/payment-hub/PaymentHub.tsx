@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import MainBatchesTab from './MainBatchesTab'
 import SubBatchesTab from './SubBatchesTab'
 import TransfersTab from './TransfersTab'
+import TransactionRequestsTab from './TransactionRequestsTab'
 
 export default function PaymentHub() {
   return (
@@ -24,6 +25,7 @@ export default function PaymentHub() {
           <TabsTrigger value="main-batches">Main Batches</TabsTrigger>
           <TabsTrigger value="sub-batches">Sub Batches</TabsTrigger>
           <TabsTrigger value="transfers">Transfers</TabsTrigger>
+          <TabsTrigger value="transaction-requests">Transaction Requests</TabsTrigger>
         </TabsList>
 
         <TabsContent value="main-batches" className="mt-4">
@@ -36,6 +38,10 @@ export default function PaymentHub() {
 
         <TabsContent value="transfers" className="mt-4">
           <TransfersTab />
+        </TabsContent>
+
+        <TabsContent value="transaction-requests" className="mt-4">
+          <TransactionRequestsTab />
         </TabsContent>
       </Tabs>
     </div>

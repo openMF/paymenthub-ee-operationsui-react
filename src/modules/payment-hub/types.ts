@@ -114,3 +114,35 @@ export interface TransferDetail {
   tasks: TransferTask[]
   variables: TransferVariable[]
 }
+
+/** The bff's TransactionRequestState. */
+export const TRANSACTION_REQUEST_STATES = [
+  'INITIATED', 'IN_PROGRESS', 'RECEIVED', 'REQUEST_ACCEPTED', 'ACCEPTED', 'REJECTED', 'FAILED', 'SUCCESS',
+] as const
+
+/** A request to pay (GET /transactionRequests): a payee asks a payer to pay. */
+export interface TransactionRequest {
+  id: number
+  workflowInstanceKey: string | null
+  transactionId: string | null
+  startedAt: number | null
+  completedAt: number | null
+  state: string | null
+  payeeDfspId: string | null
+  payeePartyId: string | null
+  payeePartyIdType: string | null
+  payerDfspId: string | null
+  payerPartyId: string | null
+  payerPartyIdType: string | null
+  amount: number | string | null
+  currency: string | null
+  direction: string | null
+  scenario: string | null
+  clientCorrelationId: string | null
+  errorInformation: string | null
+}
+
+export interface TransactionRequestsPage {
+  content: TransactionRequest[]
+  totalElements: number
+}
