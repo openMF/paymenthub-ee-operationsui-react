@@ -86,8 +86,8 @@ export default function Reporting() {
   })
 
   const { data: transferData, isError: isTransfersError, error: transfersError } = useQuery({
-    queryKey: ['transfers'],
-    queryFn: fetchTransfers,
+    queryKey: ['transfers', 'latest'],
+    queryFn: () => fetchTransfers(),
   })
 
   const batches: MainBatch[] = batchData?.data ?? []

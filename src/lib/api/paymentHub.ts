@@ -7,9 +7,19 @@ export const fetchMainBatches = async (): Promise<{ data: MainBatch[] }> => {
   return { data: response.data.data }
 }
 
-export const fetchTransfers = async () => {
+/**
+ * A page of transfers, newest first, filtered by the BFF. The Transfers tab fetched one page of 20 and filtered and
+ * paged that in the browser, so it never showed older transfers and the filters missed them (PHEE-535).
+ * `page` is 0-based.
+ */
+export const fetchTransfers = async ({
+  page = 0,
+  size = 20,
+  status,
+  payerDfspId,
+}: { page?: number; size?: number; status?: string; payerDfspId?: string } = {}) => {
   const response = await apiClient.get('/transfers', {
-    params: { page: 0, size: 20 },
+    params: { page, size, ...(status ? { status } : {}), ...(payerDfspId ? { payerDfspId } : {}) },
   })
   return response.data
 }

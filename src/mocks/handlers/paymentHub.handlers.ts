@@ -8,8 +8,22 @@ import { beneficiaries } from '../data/beneficiaries'
 // working on the UI without a backend. Production code never imports src/mocks.
 export const paymentHubHandlers = [
   http.get('*/batches', () => HttpResponse.json({ data: mainBatches })),
-  http.get('*/transfers', () =>
-    HttpResponse.json({ content: transfers, totalElements: transfers.length, totalPages: 1 })),
+  http.get('*/transfers', ({ request }) => {
+    // like the BFF: 0-based page/size, status and payerDfspId filters
+    const params = new URL(request.url).searchParams
+    const page = Number(params.get('page') ?? 0)
+    const size = Number(params.get('size') ?? 1)
+    const status = params.get('status')
+    const payerDfspId = params.get('payerDfspId')
+    const matching = transfers.filter(
+      (t) => (!status || t.status === status) && (!payerDfspId || t.payerDfspId === payerDfspId),
+    )
+    return HttpResponse.json({
+      content: matching.slice(page * size, page * size + size),
+      totalElements: matching.length,
+      totalPages: Math.ceil(matching.length / size),
+    })
+  }),
   // A batch's summary (one sample sub-batch, Mojaloop) and, with ?associations=all, its transfers
   // as the BFF lists Mojaloop ones: under the sub-batch, paged by offset/limit.
   http.get('*/batches/:batchId', ({ params, request }) => {
