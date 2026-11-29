@@ -70,4 +70,21 @@ describe('Transaction Requests tab', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load transaction requests: HTTP 403 Forbidden')
     expect(screen.getByText('No transaction requests loaded.')).toBeInTheDocument()
   })
+
+  it('asks the bff for the chosen state, from the first page', async () => {
+    // Radix Select uses pointer capture and scrollIntoView, which jsdom lacks
+    Element.prototype.hasPointerCapture ??= () => false
+    Element.prototype.releasePointerCapture ??= () => {}
+    Element.prototype.scrollIntoView ??= () => {}
+    renderTab()
+    await screen.findByText('1–10 of 13')
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    await screen.findByText('11–13 of 13')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'State' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'REJECTED' }))
+
+    expect(await screen.findByText('1–4 of 4')).toBeInTheDocument()
+    expect(api.fetchTransactionRequests).toHaveBeenLastCalledWith({ page: 0, size: 10, state: 'REJECTED', payerDfspId: undefined })
+  })
 })
