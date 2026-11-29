@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowLeftRight,
@@ -51,9 +52,15 @@ export default function AppLayout() {
   const [avatarOpen, setAvatarOpen] = useState(false)
   const avatarRef = useRef<HTMLDivElement>(null)
 
+  const queryClient = useQueryClient()
+
+  // Every page fetches through React Query, and every request takes the tenant from localStorage. Switching only
+  // stored it, so the page kept the previous tenant's data until something refetched (PHEE-536). Resetting
+  // the cache drops every tenant's data and refetches what's on screen.
   function handleTenantChange(value: string) {
     setTenant(value)
     localStorage.setItem('tenant', value)
+    void queryClient.resetQueries()
   }
 
   // Close dropdown on outside click
