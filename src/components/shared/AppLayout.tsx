@@ -55,13 +55,35 @@ export default function AppLayout() {
   const queryClient = useQueryClient()
 
   // Every page fetches through React Query, and every request takes the tenant from localStorage. Switching only
-  // stored it, so the page kept the previous tenant's data until something refetched (PHEE-536). Resetting
-  // the cache drops every tenant's data and refetches what's on screen.
-  function handleTenantChange(value: string) {
+  // stored it, so the page kept the previous tenant's data until something refetched (PHEE-536). Every
+  // tenant change goes through here:
+  // - the cache is reset, which drops every tenant's data and refetches what's on screen;
+  // - the page is remounted (the Outlet's key), so its own state (a chosen batch, a page number) starts again;
+  // - a detail page shows one tenant's record, so it goes back to its list.
+  function applyTenant(value: string) {
+    if (location.pathname.startsWith('/payment-hub/batch/')) {
+      navigate('/payment-hub')
+    }
     setTenant(value)
-    localStorage.setItem('tenant', value)
     void queryClient.resetQueries()
   }
+
+  function handleTenantChange(value: string) {
+    localStorage.setItem('tenant', value)
+    applyTenant(value)
+  }
+
+  // localStorage is shared by the browser's tabs: a switch in another tab changes the tenant this tab's requests
+  // use, so follow it rather than show one tenant's data under another's name
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key === 'tenant' && event.newValue && event.newValue !== tenant) {
+        applyTenant(event.newValue)
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  })
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -202,7 +224,7 @@ export default function AppLayout() {
 
         {/* Main content */}
         <main className="flex-1 overflow-auto p-6 bg-[#F5F7FA]">
-          <Outlet />
+          <Outlet key={tenant} />
         </main>
       </div>
     </div>
