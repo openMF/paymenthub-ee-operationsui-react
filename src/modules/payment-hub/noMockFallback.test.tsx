@@ -10,6 +10,7 @@ vi.mock('@/lib/api/paymentHub', () => ({
   fetchMainBatches: vi.fn(),
   fetchTransfers: vi.fn(),
   fetchBatchTransactions: vi.fn(),
+  LATEST_BATCHES: 100,
 }))
 
 const api = await import('@/lib/api/paymentHub')
@@ -47,7 +48,7 @@ describe('screens show an error, not mock data, when Payment Hub fails', () => {
   })
 
   it('Main Batches: an empty response renders "No records found"', async () => {
-    vi.mocked(api.fetchMainBatches).mockResolvedValue({ data: [] })
+    vi.mocked(api.fetchMainBatches).mockResolvedValue({ data: [], totalBatches: 0, totalTransactions: 0, totalAmount: 0 })
     renderWithClient(<MainBatchesTab />)
 
     expect(await screen.findByText('No records found.')).toBeInTheDocument()

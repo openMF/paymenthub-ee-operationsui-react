@@ -45,8 +45,10 @@ export default function BatchDetail() {
   const navigate = useNavigate()
 
   const { data: batchData, isError: isBatchesError, error: batchesError } = useQuery({
-    queryKey: ['mainBatches'],
-    queryFn: fetchMainBatches,
+    // just this batch: it was looked for in the first page of the list, so an older batch wasn't found (PHEE-534)
+    queryKey: ['mainBatches', 'one', batchId],
+    queryFn: () => fetchMainBatches({ batchId, limit: 1 }),
+    enabled: !!batchId,
   })
 
   const batches = batchData?.data ?? []

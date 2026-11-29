@@ -34,19 +34,21 @@ export default function MainBatchesTab() {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
 
+  // the BFF pages: older batches were unreachable when only its first page was loaded (PHEE-534)
   const { data: apiData, isLoading, isError, error } = useQuery({
-    queryKey: ['mainBatches'],
-    queryFn: fetchMainBatches,
+    queryKey: ['mainBatches', page, perPage],
+    queryFn: () => fetchMainBatches({ offset: (page - 1) * perPage, limit: perPage }),
   })
 
   const rows: MainBatch[] = apiData?.data ?? []
-  const totalCount: number = rows.length
+  const totalCount: number = apiData?.totalBatches ?? 0
 
+  // the BFF has no status filter: it applies to the page shown
   const filtered = rows.filter(
     (b) => statusFilter === 'all' || b.status === statusFilter
   )
-  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
-  const paginated = filtered.slice((page - 1) * perPage, page * perPage)
+  const totalPages = Math.max(1, Math.ceil(totalCount / perPage))
+  const paginated = filtered
 
   const exportRows: Record<string, unknown>[] = filtered.map((b) => ({
     'Batch Reference': b.batchId,
@@ -181,10 +183,11 @@ export default function MainBatchesTab() {
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>
-              {filtered.length === 0
-                ? '0–0 of 0'
-                : `${(page - 1) * perPage + 1}–${Math.min(page * perPage, filtered.length)} of ${totalCount}`
+              {rows.length === 0
+                ? `0–0 of ${totalCount}`
+                : `${(page - 1) * perPage + 1}–${(page - 1) * perPage + rows.length} of ${totalCount}`
               }
+              {statusFilter !== 'all' && ' (filter applies to this page)'}
             </span>
             <Button variant="outline" size="icon-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               <ChevronLeft />

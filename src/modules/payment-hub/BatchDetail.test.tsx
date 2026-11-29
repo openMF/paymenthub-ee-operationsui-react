@@ -38,5 +38,8 @@ describe('BatchDetail', () => {
     expect(within(subBatchRow).getByTitle('SUB-1')).toBeInTheDocument()
     expect(within(subBatchRow).getByText('bluebank')).toBeInTheDocument()
     expect(screen.queryByText('No transactions found.')).toBeNull()
+    // just this batch, not the first page of the list, which an older batch isn't on (PHEE-534)
+    const { fetchMainBatches } = await import('@/lib/api/paymentHub')
+    expect(fetchMainBatches).toHaveBeenCalledWith({ batchId: 'B-1', limit: 1 })
   })
 })
