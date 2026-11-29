@@ -146,3 +146,13 @@ export const fetchTransferCount = async (filter: { payeeDfspId?: string; status?
   const response = await apiClient.get('/transfers', { params: { page: 0, size: 1, ...filter } })
   return response.data?.totalElements ?? 0
 }
+
+/**
+ * The newest batches, up to `limit`, with how many there are in all (`totalBatches`). Reporting's ministry chart
+ * reads this: `fetchMainBatches` gets the bff's default page of 10 (PHEE-541).
+ */
+export const fetchBatchesForReport = async (limit: number): Promise<{ data: MainBatch[]; totalBatches: number }> => {
+  const response = await apiClient.get('/batches', { params: { offset: 0, limit } })
+  const body = response.data ?? {}
+  return { data: body.data ?? [], totalBatches: body.totalBatches ?? (body.data ?? []).length }
+}

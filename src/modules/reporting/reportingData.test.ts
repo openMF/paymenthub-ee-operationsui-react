@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { buildAmountByInstitution, buildFailureRateByDfsp } from './reportingData'
+import { buildAmountByInstitution, buildFailureRateByDfsp, NO_PAYEE_DFSP } from './reportingData'
 import type { MainBatch } from '@/modules/payment-hub/types'
 
 // PHEE-541: the ministry and DFSP charts said "not available".
-const batch = (registeringInstitutionId: string | null, totalAmount: number | null) =>
-  ({ registeringInstitutionId, totalAmount }) as unknown as MainBatch
+const batch = (registeringInstitutionId: string | null, completedAmount: number | null, totalAmount = 999) =>
+  ({ registeringInstitutionId, completedAmount, totalAmount }) as unknown as MainBatch
 
 describe('Reporting charts', () => {
-  it('sums batch amounts by registering institution, largest first', () => {
+  it('sums what was paid (completed amounts) by registering institution, largest first', () => {
     expect(buildAmountByInstitution([batch('health', 10), batch('education', 50), batch('health', 15), batch(null, 5), batch('null', 1)]))
       .toEqual([
         { institution: 'education', amount: 50 },
@@ -16,14 +16,20 @@ describe('Reporting charts', () => {
       ])
   })
 
-  it('gives each payee FSP its share of failed transfers, leaving out FSPs with none', () => {
-    expect(buildFailureRateByDfsp([
-      { dfsp: 'greenbank', total: 160, failed: 4 },
-      { dfsp: 'redbank', total: 0, failed: 0 },
-      { dfsp: 'bluebank', total: 159, failed: 9 },
-    ])).toEqual([
-      { dfsp: 'greenbank', rate: 2.5, failed: 4, total: 160 },
-      { dfsp: 'bluebank', rate: 5.7, failed: 9, total: 159 },
+  it('rates failures over finished transfers, counts EXCEPTION as failed, and shows the rest as not known', () => {
+    const rows = buildFailureRateByDfsp(
+      [
+        { dfsp: 'greenbank', counts: { completed: 156, failed: 3, exception: 1 } },
+        { dfsp: 'redbank', counts: { completed: 0, failed: 0, exception: 0 } },
+        { dfsp: 'bluebank', counts: { completed: 150, failed: 9, exception: 0 } },
+      ],
+      // 20 failed transfers with no payee DFSP (failed party lookups), 2 completed elsewhere
+      { completed: 308, failed: 32, exception: 1 },
+    )
+    expect(rows).toEqual([
+      { dfsp: 'greenbank', failed: 4, finished: 160, rate: 2.5 },
+      { dfsp: 'bluebank', failed: 9, finished: 159, rate: 5.7 },
+      { dfsp: NO_PAYEE_DFSP, failed: 20, finished: 22, rate: 90.9 },
     ])
   })
 })

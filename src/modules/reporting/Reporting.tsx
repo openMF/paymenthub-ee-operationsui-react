@@ -10,9 +10,9 @@ import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import StatusBadge from '@/components/shared/StatusBadge'
 import LoadError from '@/components/shared/LoadError'
-import { fetchMainBatches, fetchTransferCount, fetchTransfers } from '@/lib/api/paymentHub'
+import { fetchBatchesForReport, fetchMainBatches, fetchTransferCount, fetchTransfers } from '@/lib/api/paymentHub'
 import { TENANTS } from '@/config/constants'
-import { buildAmountByInstitution, buildFailureRateByDfsp } from './reportingData'
+import { buildAmountByInstitution, buildFailureRateByDfsp, type OutcomeCounts } from './reportingData'
 
 // the volume chart counts the latest transfers (it counted 20, unlabelled)
 const LATEST_TRANSFERS = 100
@@ -58,17 +58,25 @@ function buildVolumeData(transfers: { startedAt: number | null }[]) {
     }))
 }
 
-async function fetchFailureCountsByDfsp() {
-  return Promise.all(
-    TENANTS.map(async (dfsp) => {
-      const [total, failed] = await Promise.all([
-        fetchTransferCount({ payeeDfspId: dfsp }),
-        fetchTransferCount({ payeeDfspId: dfsp, status: 'FAILED' }),
-      ])
-      return { dfsp, total, failed }
-    }),
+// the ministry chart reads up to this many of the newest batches, and says so when there are more
+const REPORT_BATCHES = 1000
+
+async function fetchOutcomeCounts(payeeDfspId?: string): Promise<OutcomeCounts> {
+  const [completed, failed, exception] = await Promise.all(
+    ['COMPLETED', 'FAILED', 'EXCEPTION'].map((status) => fetchTransferCount({ payeeDfspId, status })),
   )
+  return { completed, failed, exception }
 }
+
+async function fetchFailureCountsByDfsp() {
+  const [byDfsp, all] = await Promise.all([
+    Promise.all(TENANTS.map(async (dfsp) => ({ dfsp, counts: await fetchOutcomeCounts(dfsp) }))),
+    fetchOutcomeCounts(),
+  ])
+  return { byDfsp, all }
+}
+
+const compactNumber = (v: number) => new Intl.NumberFormat(undefined, { notation: 'compact' }).format(v)
 
 // ── KPI Card ───────────────────────────────────────────────────────────────
 
@@ -113,6 +121,11 @@ export default function Reporting() {
     queryFn: fetchFailureCountsByDfsp,
   })
 
+  const { data: reportBatches, isLoading: isReportBatchesLoading } = useQuery({
+    queryKey: ['batches', 'report', REPORT_BATCHES],
+    queryFn: () => fetchBatchesForReport(REPORT_BATCHES),
+  })
+
   const batches: MainBatch[] = batchData?.data ?? []
   const transfers = transferData?.content ?? []
 
@@ -127,8 +140,10 @@ export default function Reporting() {
   const pieData = buildStatusBreakdown(batches)
   const volumeData = buildVolumeData(transfers)
   const failedBatches = batches.filter((b) => b.status === 'FAILED')
-  const institutionData = buildAmountByInstitution(batches)
-  const dfspData = buildFailureRateByDfsp(dfspCounts ?? [])
+  const institutionBatches = reportBatches?.data ?? []
+  const institutionData = buildAmountByInstitution(institutionBatches)
+  const allBatches = reportBatches?.totalBatches ?? institutionBatches.length
+  const dfspData = dfspCounts ? buildFailureRateByDfsp(dfspCounts.byDfsp, dfspCounts.all) : []
 
   return (
     <div className="space-y-6">
@@ -214,18 +229,21 @@ export default function Reporting() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold text-gray-700">
               Amount Disbursed by Ministry
-              <span className="font-normal text-gray-500"> (registering institution, {totalBatches} batches)</span>
+              <span className="font-normal text-gray-500">
+                {' '}(completed amounts by registering institution,{' '}
+                {allBatches > institutionBatches.length ? `latest ${institutionBatches.length} of ${allBatches}` : `${institutionBatches.length}`} batches)
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent>
             {institutionData.length === 0 ? (
-              <p className="py-16 text-center text-sm text-muted-foreground">{isBatchesLoading ? 'Loading…' : 'No batches.'}</p>
+              <p className="py-16 text-center text-sm text-muted-foreground">{isReportBatchesLoading ? 'Loading…' : 'No batches.'}</p>
             ) : (
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={institutionData} margin={{ top: 4, right: 16, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="institution" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} tickFormatter={compactNumber} />
                   <Tooltip formatter={(v) => formatAmount(Number(v))} />
                   <Bar dataKey="amount" name="Amount" fill="#1565C0" />
                 </BarChart>
@@ -237,7 +255,7 @@ export default function Reporting() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold text-gray-700">
               Failure Rate by DFSP
-              <span className="font-normal text-gray-500"> (payee, all transfers)</span>
+              <span className="font-normal text-gray-500"> (payee DFSP, this tenant's finished transfers)</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -252,7 +270,7 @@ export default function Reporting() {
                   <XAxis dataKey="dfsp" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip
-                    formatter={(v, _name, item) => [`${v}% (${item.payload.failed} of ${item.payload.total})`, 'Failed']}
+                    formatter={(v, _name, item) => [`${v}% (${item.payload.failed} of ${item.payload.finished})`, 'Failed']}
                   />
                   <Bar dataKey="rate" name="Failed" fill="#ef4444" />
                 </BarChart>
