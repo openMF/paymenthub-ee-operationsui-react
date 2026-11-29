@@ -18,6 +18,8 @@ function transfer(n: number, status: string): Transfer {
     payeeDfspId: 'bluebank', payeePartyId: `payee-${n}`, payeePartyIdType: 'MSISDN', payerDfspId: 'greenbank',
     payerPartyId: 'payer', payerPartyIdType: 'MSISDN', amount: '10', currency: 'USD', direction: 'OUTGOING',
     errorInformation: null, batchId: null, clientCorrelationId: null,
+    // PHEE-539: transfer 2 has no workflow key, so it has no detail link
+    workflowInstanceKey: n === 2 ? null : `22517998137${String(n).padStart(5, '0')}`,
   }
 }
 
@@ -63,5 +65,12 @@ describe('Transfers tab', () => {
 
     expect(await screen.findByText('1–5 of 5')).toBeInTheDocument()
     expect(api.fetchTransfers).toHaveBeenLastCalledWith({ page: 0, size: 10, status: 'FAILED', payerDfspId: undefined })
+  })
+
+  it('links a transfer to its detail page by its workflow key (PHEE-539)', async () => {
+    renderTab()
+    const link = await screen.findByRole('link', { name: 'tx-1' })
+    expect(link).toHaveAttribute('href', '/payment-hub/transfer/2251799813700001')
+    expect(screen.getByText('tx-2').closest('a')).toBeNull()
   })
 })

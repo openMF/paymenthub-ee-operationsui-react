@@ -82,13 +82,15 @@ export interface Transfer {
   errorInformation: string | null
   batchId: string | null
   clientCorrelationId: string | null
-  /** The transfer's workflow; its detail is looked up by this. */
-  workflowInstanceKey?: number | null
+  /** The transfer's workflow; its detail is looked up by this. The bff sends it as a string (no precision loss). */
+  workflowInstanceKey?: string | null
 }
 
 /** A workflow variable the importer recorded for a transfer. */
 export interface TransferVariable {
   id: number
+  workflowKey?: number | null
+  workflowInstanceKey?: number | null
   name: string
   value: string | null
   timestamp: number | null
@@ -97,9 +99,13 @@ export interface TransferVariable {
 /** A workflow task the importer recorded for a transfer. */
 export interface TransferTask {
   id: number
+  workflowKey?: number | null
+  workflowInstanceKey?: number | null
+  timestamp: number | null
+  intent?: string | null
+  recordType?: string | null
   type?: string | null
   elementId?: string | null
-  timestamp: number | null
 }
 
 /** GET /transfer/{workflowInstanceKey}: the transfer, its tasks and its variables. */
