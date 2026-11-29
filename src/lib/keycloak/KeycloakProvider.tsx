@@ -39,8 +39,8 @@ export function useKeycloak() {
 export default function KeycloakProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { toast } = useToast()
-  // Already initialized by Login.tsx's ROPC flow in this tab session: start from its state (setting it inside the
-  // effect rendered twice for nothing)
+  // Already initialized by an earlier mount of this provider in this page load (a route back from /login, or a
+  // remount on a tenant switch): start from its state, rather than set it inside the effect
   const [initialized, setInitialized] = useState(() => keycloak.didInitialize)
   const [authenticated, setAuthenticated] = useState(() => keycloak.didInitialize && (keycloak.authenticated ?? false))
   const [showTimeoutModal, setShowTimeoutModal] = useState(false)

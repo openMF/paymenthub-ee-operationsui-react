@@ -20,15 +20,19 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
-      // the providers also export their hook, as React's context pattern does
-      'react-refresh/only-export-components': ['error', { allowConstantExport: true, allowExportNames: ['useToast', 'useKeycloak'] }],
+      // the providers also export their hook, as React's context pattern does; shadcn/ui's generated components
+      // export their variants
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['useToast', 'useKeycloak', 'buttonVariants', 'badgeVariants', 'tabsListVariants'] },
+      ],
       // a leading underscore marks an argument kept for the signature
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
   {
-    // shadcn/ui's generated components export their variants next to the component; main.tsx is the entry point
-    files: ['src/components/ui/**/*.{ts,tsx}', 'src/main.tsx'],
+    // the entry point: it defines the root component and exports nothing
+    files: ['src/main.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },
