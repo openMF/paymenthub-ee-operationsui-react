@@ -9,6 +9,7 @@ import {
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import StatusBadge from '@/components/shared/StatusBadge'
+import { failureReason } from '@/lib/failureReason'
 import LoadError from '@/components/shared/LoadError'
 import { fetchBatchesForReport, fetchMainBatches, fetchTransferCount, fetchTransfers } from '@/lib/api/paymentHub'
 import { TENANTS } from '@/config/constants'
@@ -293,6 +294,7 @@ export default function Reporting() {
                 <th className="text-left px-6 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wide">{withTimeZone('Start Time')}</th>
                 <th className="text-right px-6 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wide">Amount</th>
                 <th className="text-left px-6 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wide">Status</th>
+                <th className="text-left px-6 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wide">Reason</th>
               </tr>
             </thead>
             <tbody>
@@ -303,11 +305,14 @@ export default function Reporting() {
                       <td className="px-6 py-3 text-gray-600">{formatTime(b.startedAt)}</td>
                       <td className="px-6 py-3 text-right font-medium text-gray-700">{formatAmount(b.totalAmount)}</td>
                       <td className="px-6 py-3"><StatusBadge status={b.status} /></td>
+                      <td className="px-6 py-3 max-w-md truncate text-xs text-red-700" title={failureReason(b.note) ?? undefined}>
+                        {failureReason(b.note) ?? '-'}
+                      </td>
                     </tr>
                   ))
                 : (
                     <tr>
-                      <td colSpan={4} className="text-center text-muted-foreground py-8">
+                      <td colSpan={5} className="text-center text-muted-foreground py-8">
                         {isBatchesError ? 'No batches loaded.' : 'No failed batches.'}
                       </td>
                     </tr>

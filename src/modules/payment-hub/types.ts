@@ -13,6 +13,8 @@ export interface MainBatch {
   completedAt: number | null
   registeringInstitutionId: string | null
   correlationId: string
+  /** For a batch whose flow failed: "Failed Batch Request: <end event> (<errorCode>: <errorDescription>)". */
+  note?: string | null
 }
 
 export interface BatchTransaction {

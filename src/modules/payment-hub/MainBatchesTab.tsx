@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchMainBatches } from '@/lib/api/paymentHub'
 import type { MainBatch } from './types'
 import StatusBadge from '@/components/shared/StatusBadge'
+import { failureReason } from '@/lib/failureReason'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -152,7 +153,14 @@ export default function MainBatchesTab() {
                       <TableCell className="text-right">{batch.totalTransactions}</TableCell>
                       <TableCell className="text-right">{formatAmount(batch.totalAmount)}</TableCell>
                       <TableCell>{batch.payerFsp ?? '-'}</TableCell>
-                      <TableCell><StatusBadge status={batch.status} /></TableCell>
+                      <TableCell>
+                        <StatusBadge status={batch.status} />
+                        {failureReason(batch.note) && (
+                          <div className="mt-1 max-w-56 truncate text-xs text-red-700" title={failureReason(batch.note) ?? undefined}>
+                            {failureReason(batch.note)}
+                          </div>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))
                 : (
