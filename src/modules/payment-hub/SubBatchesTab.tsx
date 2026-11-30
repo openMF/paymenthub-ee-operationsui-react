@@ -45,7 +45,7 @@ export default function SubBatchesTab() {
   const exportHeaders = ['Sub-batch ID', 'Payment Mode', 'Payee FSP', 'Transactions', 'Completed', 'Failed', 'Amount', 'Started', 'Status']
   const exportCells = (s: SubBatchSummary) => [
     s.subBatchId, s.modes ?? '', s.payeeFspSet?.join(' ') ?? '', s.total ?? 0, s.successful ?? 0, s.failed ?? 0,
-    formatAmount(s.totalAmount), formatTime(s.startedAt), s.status ?? '',
+    formatAmount(s.totalAmount, s.currency), formatTime(s.startedAt), s.status ?? '',
   ]
 
   return (

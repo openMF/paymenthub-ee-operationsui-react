@@ -6,6 +6,7 @@ import StatusBadge from '@/components/shared/StatusBadge'
 import LoadError, { NotAvailable } from '@/components/shared/LoadError'
 import { fetchMainBatches, LATEST_BATCHES } from '@/lib/api/paymentHub'
 import { formatAmount } from '@/lib/formatAmount'
+import { formatTotals } from '@/lib/formatTotals'
 import { formatTime, withTimeZone } from '@/lib/formatTime'
 
 export default function Dashboard() {
@@ -22,7 +23,7 @@ export default function Dashboard() {
   // the totals cover every batch; the completed count, only the latest ones loaded
   const totalBatches = batchData?.totalBatches ?? 0
   const totalTransactions = batchData?.totalTransactions ?? 0
-  const totalAmount = formatAmount(batchData?.totalAmount ?? 0)
+  const totalAmount = formatTotals(batchData?.totalsByCurrency, batchData?.totalAmount)
   const completedBatches = batches.filter((b) => b.status === 'COMPLETED').length
   const completedSubtitle = totalBatches > batches.length ? `Of the latest ${batches.length}` : 'Payment Hub'
 
@@ -119,7 +120,7 @@ export default function Dashboard() {
                         <td className="px-6 py-3 font-mono text-xs text-gray-700">{b.batchId}</td>
                         <td className="px-6 py-3 text-gray-600">{formatTime(b.startedAt)}</td>
                         <td className="px-6 py-3 text-gray-600">{formatTime(b.completedAt)}</td>
-                        <td className="px-6 py-3 text-right text-gray-700 font-medium">{formatAmount(b.totalAmount)}</td>
+                        <td className="px-6 py-3 text-right text-gray-700 font-medium">{formatAmount(b.totalAmount, b.currency)}</td>
                         <td className="px-6 py-3">
                           <StatusBadge status={b.status ?? 'Unknown'} />
                         </td>

@@ -16,6 +16,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-01T09:15:00').getTime(),
     registeringInstitutionId: 'INST-101',
     correlationId: 'CORR-001',
+    currency: 'USD',
   },
   {
     id: 2,
@@ -32,6 +33,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-02T11:45:00').getTime(),
     registeringInstitutionId: 'INST-102',
     correlationId: 'CORR-002',
+    currency: 'USD',
   },
   {
     id: 3,
@@ -48,6 +50,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-03T07:45:00').getTime(),
     registeringInstitutionId: 'INST-103',
     correlationId: 'CORR-003',
+    currency: 'USD',
   },
   {
     id: 4,
@@ -64,6 +67,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-04T14:30:00').getTime(),
     registeringInstitutionId: 'INST-104',
     correlationId: 'CORR-004',
+    currency: 'USD',
   },
   {
     id: 5,
@@ -80,6 +84,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-05T10:00:00').getTime(),
     registeringInstitutionId: 'INST-105',
     correlationId: 'CORR-005',
+    currency: 'USD',
   },
   {
     id: 6,
@@ -96,6 +101,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-06T12:30:00').getTime(),
     registeringInstitutionId: 'INST-106',
     correlationId: 'CORR-006',
+    currency: 'USD',
   },
   {
     id: 7,
@@ -112,6 +118,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-07T08:45:00').getTime(),
     registeringInstitutionId: 'INST-107',
     correlationId: 'CORR-007',
+    currency: 'USD',
   },
   {
     id: 8,
@@ -128,6 +135,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-08T14:00:00').getTime(),
     registeringInstitutionId: 'INST-108',
     correlationId: 'CORR-008',
+    currency: 'USD',
   },
   {
     id: 9,
@@ -144,6 +152,7 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-09T08:30:00').getTime(),
     registeringInstitutionId: 'INST-109',
     correlationId: 'CORR-009',
+    currency: 'USD',
   },
   {
     id: 10,
@@ -160,5 +169,6 @@ export const mainBatches: MainBatch[] = [
     completedAt: new Date('2026-06-10T11:15:00').getTime(),
     registeringInstitutionId: 'INST-110',
     correlationId: 'CORR-010',
+    currency: 'USD',
   },
 ]

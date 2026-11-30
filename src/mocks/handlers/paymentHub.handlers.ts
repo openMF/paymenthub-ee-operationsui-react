@@ -18,7 +18,8 @@ export const paymentHubHandlers = [
       data: matching.slice(offset, offset + limit),
       totalBatches: mainBatches.length,
       totalTransactions: mainBatches.reduce((sum, b) => sum + b.totalTransactions, 0),
-      totalAmount: mainBatches.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0),
+      // like the BFF: totals per currency, and an overall one only for a single currency (PHEE-529)
+      ...currencyTotals(mainBatches),
     })
   }),
   http.get('*/transfers', ({ request }) => {
@@ -82,3 +83,17 @@ export const paymentHubHandlers = [
       totalPages: 1,
     })),
 ]
+
+function currencyTotals(batches: typeof mainBatches) {
+  const byCurrency = new Map<string | null, { currency: string | null; batches: number; totalAmount: number; totalApprovedAmount: number }>()
+  for (const b of batches) {
+    const currency = b.currency ?? null
+    const entry = byCurrency.get(currency) ?? { currency, batches: 0, totalAmount: 0, totalApprovedAmount: 0 }
+    entry.batches += 1
+    entry.totalAmount += b.totalAmount ?? 0
+    byCurrency.set(currency, entry)
+  }
+  const totalsByCurrency = [...byCurrency.values()]
+  const single = totalsByCurrency.length === 1 && totalsByCurrency[0].currency !== null
+  return { totalsByCurrency, totalAmount: totalsByCurrency.length === 0 ? 0 : single ? totalsByCurrency[0].totalAmount : null }
+}

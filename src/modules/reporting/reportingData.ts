@@ -2,16 +2,29 @@ import type { MainBatch } from '@/modules/payment-hub/types'
 
 /**
  * The amount each registering institution (the ministry or programme a GovStack batch is registered under) has had
- * paid out: the batches' completed amounts. A batch with no institution is "Not set". Batches carry no currency, so
- * this assumes one currency per deployment.
+ * paid out: the batches' completed amounts, per currency, since amounts in different currencies can't be added
+ * (PHEE-529). A batch with no institution is "Not set". When the batches are in more than one currency, each
+ * bar's label names its currency.
  */
 export function buildAmountByInstitution(batches: MainBatch[]) {
-  const sums = new Map<string, number>()
+  const sums = new Map<string, { institution: string; currency: string | null; amount: number }>()
   for (const b of batches) {
     const institution = b.registeringInstitutionId && b.registeringInstitutionId !== 'null' ? b.registeringInstitutionId : 'Not set'
-    sums.set(institution, (sums.get(institution) ?? 0) + (b.completedAmount ?? 0))
+    const currency = b.currency ?? null
+    const key = `${institution}\u0000${currency ?? ''}`
+    const entry = sums.get(key) ?? { institution, currency, amount: 0 }
+    entry.amount += b.completedAmount ?? 0
+    sums.set(key, entry)
   }
-  return [...sums.entries()].sort(([, a], [, b]) => b - a).map(([institution, amount]) => ({ institution, amount }))
+  const entries = [...sums.values()]
+  const severalCurrencies = new Set(entries.map((e) => e.currency)).size > 1
+  return entries
+    .sort((a, b) => b.amount - a.amount)
+    .map((e) => ({
+      institution: severalCurrencies ? `${e.institution} (${e.currency ?? 'currency not known'})` : e.institution,
+      currency: e.currency,
+      amount: e.amount,
+    }))
 }
 
 /** Finished transfers by outcome. EXCEPTION is a transfer whose workflow hit an incident: a failure. */

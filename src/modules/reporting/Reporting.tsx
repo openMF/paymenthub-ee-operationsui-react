@@ -19,6 +19,7 @@ import { buildAmountByInstitution, buildFailureRateByDfsp, type OutcomeCounts } 
 const LATEST_TRANSFERS = 100
 import type { MainBatch } from '@/modules/payment-hub/types'
 import { formatAmount } from '@/lib/formatAmount'
+import { formatTotals } from '@/lib/formatTotals'
 import { formatTime, withTimeZone } from '@/lib/formatTime'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -133,7 +134,7 @@ export default function Reporting() {
   // the totals cover every batch; the rates, chart and failed list, the latest ones loaded
   const totalBatches = batches.length
   const totalTransactions = batchData?.totalTransactions ?? 0
-  const totalAmount = formatAmount(batchData?.totalAmount ?? 0)
+  const totalAmount = formatTotals(batchData?.totalsByCurrency, batchData?.totalAmount)
   const ratesNote = (batchData?.totalBatches ?? 0) > batches.length ? ` (latest ${batches.length})` : ''
   const completedBatches = batches.filter((b) => b.status === 'COMPLETED').length
   const failedBatchCount = batches.filter((b) => b.status === 'FAILED').length
@@ -247,7 +248,7 @@ export default function Reporting() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="institution" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} tickFormatter={compactNumber} />
-                  <Tooltip formatter={(v) => formatAmount(Number(v))} />
+                  <Tooltip formatter={(v, _name, item) => formatAmount(Number(v), item.payload.currency)} />
                   <Bar dataKey="amount" name="Amount" fill="#1565C0" />
                 </BarChart>
               </ResponsiveContainer>
@@ -305,7 +306,7 @@ export default function Reporting() {
                     <tr key={b.batchId} className="border-t border-gray-50 hover:bg-gray-50 transition-colors">
                       <td className="px-6 py-3 font-mono text-xs text-gray-700">{b.batchId}</td>
                       <td className="px-6 py-3 text-gray-600">{formatTime(b.startedAt)}</td>
-                      <td className="px-6 py-3 text-right font-medium text-gray-700">{formatAmount(b.totalAmount)}</td>
+                      <td className="px-6 py-3 text-right font-medium text-gray-700">{formatAmount(b.totalAmount, b.currency)}</td>
                       <td className="px-6 py-3"><StatusBadge status={b.status} /></td>
                       <td className="px-6 py-3 max-w-md truncate text-xs text-red-700" title={failureReason(b.note) ?? undefined}>
                         {failureReason(b.note) ?? '-'}

@@ -48,7 +48,7 @@ describe('screens show an error, not mock data, when Payment Hub fails', () => {
   })
 
   it('Main Batches: an empty response renders "No records found"', async () => {
-    vi.mocked(api.fetchMainBatches).mockResolvedValue({ data: [], totalBatches: 0, totalTransactions: 0, totalAmount: 0 })
+    vi.mocked(api.fetchMainBatches).mockResolvedValue({ data: [], totalBatches: 0, totalTransactions: 0, totalAmount: 0, totalsByCurrency: [] })
     renderWithClient(<MainBatchesTab />)
 
     expect(await screen.findByText('No records found.')).toBeInTheDocument()
