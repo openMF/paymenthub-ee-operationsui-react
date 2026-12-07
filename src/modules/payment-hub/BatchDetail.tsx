@@ -5,6 +5,7 @@ import { fetchMainBatches, fetchBatchSummary, fetchBatchTransfers } from '@/lib/
 import type { BatchTransfer } from './types'
 import SubBatchTable from './SubBatchTable'
 import StatusBadge from '@/components/shared/StatusBadge'
+import { failureReason } from '@/lib/failureReason'
 import LoadError from '@/components/shared/LoadError'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -124,6 +125,7 @@ export default function BatchDetail() {
             <InfoRow label={withTimeZone('Completed At')} value={formatTime(batch?.completedAt ?? null)} />
             <InfoRow label="Correlation ID" value={formatField(batch?.correlationId)} />
             <InfoRow label="Registering Institution ID" value={formatField(batch?.registeringInstitutionId)} />
+            {failureReason(batch?.note) && <InfoRow label="Failure Reason" value={failureReason(batch?.note)} />}
           </CardContent>
         </Card>
 
