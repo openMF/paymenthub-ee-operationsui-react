@@ -10,7 +10,7 @@ import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import StatusBadge from '@/components/shared/StatusBadge'
 import LoadError from '@/components/shared/LoadError'
-import { fetchBatchesForReport, fetchMainBatches, fetchTransferCount, fetchTransfers } from '@/lib/api/paymentHub'
+import { fetchBatchesForReport, fetchMainBatches, LATEST_BATCHES, fetchTransferCount, fetchTransfers } from '@/lib/api/paymentHub'
 import { TENANTS } from '@/config/constants'
 import { buildAmountByInstitution, buildFailureRateByDfsp, type OutcomeCounts } from './reportingData'
 
@@ -107,8 +107,8 @@ function KpiCard({ label, value, trend, isLoading }: { label: string; value: str
 
 export default function Reporting() {
   const { data: batchData, isLoading: isBatchesLoading, isError: isBatchesError, error: batchesError } = useQuery({
-    queryKey: ['mainBatches'],
-    queryFn: fetchMainBatches,
+    queryKey: ['mainBatches', 'latest'],
+    queryFn: () => fetchMainBatches({ limit: LATEST_BATCHES }),
   })
 
   const { data: transferData, isError: isTransfersError, error: transfersError } = useQuery({
@@ -129,9 +129,11 @@ export default function Reporting() {
   const batches: MainBatch[] = batchData?.data ?? []
   const transfers = transferData?.content ?? []
 
+  // the totals cover every batch; the rates, chart and failed list, the latest ones loaded
   const totalBatches = batches.length
-  const totalTransactions = batches.reduce((sum, b) => sum + b.totalTransactions, 0)
-  const totalAmount = formatAmount(batches.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0))
+  const totalTransactions = batchData?.totalTransactions ?? 0
+  const totalAmount = formatAmount(batchData?.totalAmount ?? 0)
+  const ratesNote = (batchData?.totalBatches ?? 0) > batches.length ? ` (latest ${batches.length})` : ''
   const completedBatches = batches.filter((b) => b.status === 'COMPLETED').length
   const failedBatchCount = batches.filter((b) => b.status === 'FAILED').length
   const successRate = totalBatches > 0 ? ((completedBatches / totalBatches) * 100).toFixed(1) : '0.0'
@@ -156,8 +158,8 @@ export default function Reporting() {
       <div className="grid grid-cols-4 gap-4">
         <KpiCard label="Total Transactions" value={totalTransactions.toLocaleString()} trend="up" isLoading={isBatchesLoading} />
         <KpiCard label="Total Amount Disbursed" value={totalAmount} trend="up" isLoading={isBatchesLoading} />
-        <KpiCard label="Success Rate" value={`${successRate}%`} trend="up" isLoading={isBatchesLoading} />
-        <KpiCard label="Failure Rate" value={`${failureRate}%`} trend="down" isLoading={isBatchesLoading} />
+        <KpiCard label={`Success Rate${ratesNote}`} value={`${successRate}%`} trend="up" isLoading={isBatchesLoading} />
+        <KpiCard label={`Failure Rate${ratesNote}`} value={`${failureRate}%`} trend="down" isLoading={isBatchesLoading} />
       </div>
 
       {/* Row 2 — Line + Pie */}

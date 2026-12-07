@@ -39,8 +39,10 @@ export function useKeycloak() {
 export default function KeycloakProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { toast } = useToast()
-  const [initialized, setInitialized] = useState(false)
-  const [authenticated, setAuthenticated] = useState(false)
+  // Already initialized by an earlier mount of this provider in this page load (a route back from /login, or a
+  // remount on a tenant switch): start from its state, rather than set it inside the effect
+  const [initialized, setInitialized] = useState(() => keycloak.didInitialize)
+  const [authenticated, setAuthenticated] = useState(() => keycloak.didInitialize && (keycloak.authenticated ?? false))
   const [showTimeoutModal, setShowTimeoutModal] = useState(false)
   const refreshInFlightRef = useRef(false)
 
@@ -73,9 +75,7 @@ export default function KeycloakProvider({ children }: { children: ReactNode }) 
     // keycloak-js throws if init() is called a second time, so just read
     // its current state instead of re-initializing.
     if (keycloak.didInitialize) {
-      setAuthenticated(keycloak.authenticated ?? false)
       if (keycloak.token) persistTokens(keycloak)
-      setInitialized(true)
       return
     }
 
