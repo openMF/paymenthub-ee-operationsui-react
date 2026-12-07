@@ -4,7 +4,7 @@ import { TrendingUp, Landmark, Ticket, Users, SlidersHorizontal, UserPlus } from
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import StatusBadge from '@/components/shared/StatusBadge'
 import LoadError, { NotAvailable } from '@/components/shared/LoadError'
-import { fetchMainBatches } from '@/lib/api/paymentHub'
+import { fetchMainBatches, LATEST_BATCHES } from '@/lib/api/paymentHub'
 import { formatAmount } from '@/lib/formatAmount'
 import { formatTime, withTimeZone } from '@/lib/formatTime'
 
@@ -12,17 +12,19 @@ export default function Dashboard() {
   const navigate = useNavigate()
 
   const { data: batchData, isLoading: isBatchesLoading, isError: isBatchesError, error: batchesError } = useQuery({
-    queryKey: ['mainBatches'],
-    queryFn: fetchMainBatches,
+    queryKey: ['mainBatches', 'latest'],
+    queryFn: () => fetchMainBatches({ limit: LATEST_BATCHES }),
   })
 
   const batches = batchData?.data ?? []
   const recentBatches = batches.slice(0, 5)
 
-  const totalBatches = batches.length
-  const totalTransactions = batches.reduce((sum, b) => sum + b.totalTransactions, 0)
-  const totalAmount = formatAmount(batches.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0))
+  // the totals cover every batch; the completed count, only the latest ones loaded
+  const totalBatches = batchData?.totalBatches ?? 0
+  const totalTransactions = batchData?.totalTransactions ?? 0
+  const totalAmount = formatAmount(batchData?.totalAmount ?? 0)
   const completedBatches = batches.filter((b) => b.status === 'COMPLETED').length
+  const completedSubtitle = totalBatches > batches.length ? `Of the latest ${batches.length}` : 'Payment Hub'
 
   return (
     <div className="space-y-6">
@@ -62,7 +64,7 @@ export default function Dashboard() {
         <StatCard
           label="Completed Batches"
           value={completedBatches}
-          subtitle="Payment Hub"
+          subtitle={completedSubtitle}
           icon={<SlidersHorizontal size={20} className="text-white" />}
           iconBg="bg-purple-500"
           dot
