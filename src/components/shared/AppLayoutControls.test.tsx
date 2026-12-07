@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 // PHEE-538: controls with no function (language, notifications, search, help), an Audit Trails entry that
 // was a 404, and two sidebar entries for the one Users and Roles screen.
@@ -9,14 +10,17 @@ vi.mock('@/lib/keycloak/useAuth', () => ({ useAuth: () => ({ user: { name: 'Ops'
 const { default: AppLayout } = await import('./AppLayout')
 
 function renderLayout() {
+  // AppLayout uses the query client (a tenant switch refetches the page's data, PHEE-536)
   return render(
-    <MemoryRouter initialEntries={['/payment-hub']}>
-      <Routes>
-        <Route path="/" element={<AppLayout />}>
-          <Route path="payment-hub" element={<p>page</p>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/payment-hub']}>
+        <Routes>
+          <Route path="/" element={<AppLayout />}>
+            <Route path="payment-hub" element={<p>page</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
