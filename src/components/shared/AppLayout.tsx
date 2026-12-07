@@ -42,6 +42,9 @@ const navItems: NavItem[] = [
   { label: 'Settings',          path: '/settings',      icon: Settings },
 ]
 
+// Pages that show one tenant's record (a batch, a transfer); a tenant switch sends them back to the list
+const DETAIL_ROUTES = ['/payment-hub/batch/', '/payment-hub/transfer/']
+
 export default function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -61,7 +64,7 @@ export default function AppLayout() {
   // - the page is remounted (the Outlet's key), so its own state (a chosen batch, a page number) starts again;
   // - a detail page shows one tenant's record, so it goes back to its list.
   function applyTenant(value: string) {
-    if (location.pathname.startsWith('/payment-hub/batch/')) {
+    if (DETAIL_ROUTES.some((prefix) => location.pathname.startsWith(prefix))) {
       navigate('/payment-hub')
     }
     setTenant(value)

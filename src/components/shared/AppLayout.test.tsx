@@ -33,6 +33,11 @@ function BatchPage() {
   return <p>batch {batchId}</p>
 }
 
+function TransferPage() {
+  const { workflowInstanceKey } = useParams()
+  return <p>transfer {workflowInstanceKey}</p>
+}
+
 function renderAt(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -42,6 +47,7 @@ function renderAt(path: string) {
           <Route element={<AppLayout />}>
             <Route path="/payment-hub" element={<TenantPage />} />
             <Route path="/payment-hub/batch/:batchId" element={<BatchPage />} />
+            <Route path="/payment-hub/transfer/:workflowInstanceKey" element={<TransferPage />} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -76,6 +82,17 @@ describe('AppLayout tenant switch', () => {
     await userEvent.selectOptions(screen.getByLabelText('Tenant'), 'bluebank')
 
     expect(screen.queryByText('batch B-1')).toBeNull()
+    expect(await screen.findByText('loading')).toBeInTheDocument()
+    await act(async () => release?.())
+  })
+
+  it("leaves a transfer's detail page for the list too", async () => {
+    renderAt('/payment-hub/transfer/2251799813685249')
+    expect(await screen.findByText('transfer 2251799813685249')).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('Tenant'), 'bluebank')
+
+    expect(screen.queryByText('transfer 2251799813685249')).toBeNull()
     expect(await screen.findByText('loading')).toBeInTheDocument()
     await act(async () => release?.())
   })
