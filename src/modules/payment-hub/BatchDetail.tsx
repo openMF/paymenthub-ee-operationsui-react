@@ -45,9 +45,11 @@ export default function BatchDetail() {
   const { batchId } = useParams()
   const navigate = useNavigate()
 
-  const { data: batchData, isError: isBatchesError, error: batchesError } = useQuery({
-    queryKey: ['mainBatches'],
-    queryFn: fetchMainBatches,
+  const { data: batchData, isError: isBatchesError, error: batchesError, isSuccess: isBatchSuccess } = useQuery({
+    // just this batch: it was looked for in the first page of the list, so an older batch wasn't found (PHEE-534)
+    queryKey: ['mainBatches', 'one', batchId],
+    queryFn: () => fetchMainBatches({ batchId, limit: 1 }),
+    enabled: !!batchId,
   })
 
   const batches = batchData?.data ?? []
@@ -93,6 +95,13 @@ export default function BatchDetail() {
       </div>
 
       {isBatchesError && <LoadError what="the batch" error={batchesError} />}
+      {/* the BFF answered, without this batch: say so rather than show an empty batch. Until PHEE-503, the BFF's list
+          leaves out batches without a registering institution (non-GovStack ones) */}
+      {isBatchSuccess && !batch && (
+        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Batch {batchId} was not found for this tenant.
+        </p>
+      )}
 
       {/* Info cards */}
       <div className="grid grid-cols-4 gap-4">
