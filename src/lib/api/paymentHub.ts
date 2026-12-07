@@ -2,9 +2,34 @@ import { isAxiosError } from 'axios'
 import apiClient from './client'
 import type { BatchSummary, BatchTransfer, MainBatch } from '@/modules/payment-hub/types'
 
-export const fetchMainBatches = async (): Promise<{ data: MainBatch[] }> => {
-  const response = await apiClient.get('/batches')
-  return { data: response.data.data }
+/** One page of batches (newest first) and the BFF's totals over every batch of the tenant. */
+export interface MainBatchesPage {
+  data: MainBatch[]
+  totalBatches: number
+  totalTransactions: number
+  totalAmount: number
+}
+
+/** How many of the latest batches the dashboards' status counts and charts use. */
+export const LATEST_BATCHES = 100
+
+/**
+ * A page of batches. Every screen used to sum the first page the BFF returns (10 batches), so the totals were wrong
+ * and older batches couldn't be reached (PHEE-534). The totals now come from the BFF.
+ */
+export const fetchMainBatches = async ({
+  offset = 0,
+  limit = 10,
+  batchId,
+}: { offset?: number; limit?: number; batchId?: string } = {}): Promise<MainBatchesPage> => {
+  const response = await apiClient.get('/batches', { params: { offset, limit, ...(batchId ? { batchId } : {}) } })
+  const body = response.data ?? {}
+  return {
+    data: body.data ?? [],
+    totalBatches: body.totalBatches ?? 0,
+    totalTransactions: body.totalTransactions ?? 0,
+    totalAmount: body.totalAmount ?? 0,
+  }
 }
 
 export const fetchTransfers = async () => {

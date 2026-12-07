@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchMainBatches, fetchBatchSummary } from '@/lib/api/paymentHub'
+import { fetchMainBatches, LATEST_BATCHES, fetchBatchSummary } from '@/lib/api/paymentHub'
 import type { MainBatch, SubBatchSummary } from './types'
 import SubBatchTable from './SubBatchTable'
 import {
@@ -25,8 +25,8 @@ import { formatTime } from '@/lib/formatTime'
 export default function SubBatchesTab() {
   const navigate = useNavigate()
   const { data: mainBatchesData, isError: isBatchesError, error: batchesError } = useQuery({
-    queryKey: ['mainBatches'],
-    queryFn: fetchMainBatches,
+    queryKey: ['mainBatches', 'latest'],
+    queryFn: () => fetchMainBatches({ limit: LATEST_BATCHES }),
   })
 
   const batchOptions: MainBatch[] = mainBatchesData?.data ?? []

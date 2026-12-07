@@ -7,7 +7,20 @@ import { beneficiaries } from '../data/beneficiaries'
 // Dev-only (npm run dev with VITE_ENABLE_MSW=true, see main.tsx): sample Payment Hub data for
 // working on the UI without a backend. Production code never imports src/mocks.
 export const paymentHubHandlers = [
-  http.get('*/batches', () => HttpResponse.json({ data: mainBatches })),
+  http.get('*/batches', ({ request }) => {
+    // like the BFF: offset/limit paging, totals over every batch
+    const params = new URL(request.url).searchParams
+    const offset = Number(params.get('offset') ?? 0)
+    const limit = Number(params.get('limit') ?? 10)
+    const batchId = params.get('batchId')
+    const matching = batchId ? mainBatches.filter((b) => b.batchId === batchId) : mainBatches
+    return HttpResponse.json({
+      data: matching.slice(offset, offset + limit),
+      totalBatches: mainBatches.length,
+      totalTransactions: mainBatches.reduce((sum, b) => sum + b.totalTransactions, 0),
+      totalAmount: mainBatches.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0),
+    })
+  }),
   http.get('*/transfers', () =>
     HttpResponse.json({ content: transfers, totalElements: transfers.length, totalPages: 1 })),
   // A batch's summary (one sample sub-batch, Mojaloop) and, with ?associations=all, its transfers
