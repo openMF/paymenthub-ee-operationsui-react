@@ -5,15 +5,10 @@ import type { LucideIcon } from 'lucide-react'
 import {
   ArrowLeftRight,
   BarChart2,
-  Bell,
-  ClipboardList,
-  HelpCircle,
   LayoutDashboard,
   Landmark,
   LogOut,
-  Search,
   Settings,
-  Shield,
   SlidersHorizontal,
   Ticket,
   User,
@@ -34,11 +29,10 @@ const navItems: NavItem[] = [
   { label: 'Payment Hub',       path: '/payment-hub',   icon: Landmark },
   { label: 'Vouchers',          path: '/vouchers',      icon: Ticket },
   { label: 'Account Mapper',    path: '/account-mapper',icon: ArrowLeftRight },
-  { label: 'Visualizations',    path: '/reporting',     icon: BarChart2 },
+  { label: 'Reporting',         path: '/reporting',     icon: BarChart2 },
   { label: 'G2P Payment Config',path: '/g2p-config',    icon: SlidersHorizontal },
-  { label: 'Users',             path: '/rbac',          icon: Users },
-  { label: 'Roles & Permissions',path: '/rbac',         icon: Shield },
-  { label: 'Audit Trails',      path: '/audit',         icon: ClipboardList },
+  // one screen holds both (PHEE-538: there were two entries for it, and an Audit Trails entry that was a 404)
+  { label: 'Users & Roles',     path: '/rbac',          icon: Users },
   { label: 'Settings',          path: '/settings',      icon: Settings },
 ]
 
@@ -157,14 +151,7 @@ export default function AppLayout() {
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Header */}
         <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-end px-6 gap-3 shrink-0">
-          <select
-            aria-label="Language"
-            className="text-sm border border-gray-200 rounded px-2 py-1 text-gray-600 bg-white"
-          >
-            <option value="en">EN</option>
-            <option value="fr">FR</option>
-          </select>
-
+          {/* no language, notifications, search or help controls: none had a function (PHEE-538) */}
           <select
             aria-label="Tenant"
             className="text-sm border border-gray-200 rounded px-2 py-1 text-gray-600 bg-white"
@@ -175,16 +162,6 @@ export default function AppLayout() {
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
-
-          <button type="button" aria-label="Notifications" className="p-1 text-gray-400 hover:text-gray-600">
-            <Bell size={18} />
-          </button>
-          <button type="button" aria-label="Search" className="p-1 text-gray-400 hover:text-gray-600">
-            <Search size={18} />
-          </button>
-          <button type="button" aria-label="Help" className="p-1 text-gray-400 hover:text-gray-600">
-            <HelpCircle size={18} />
-          </button>
 
           {/* Avatar dropdown */}
           <div className="relative" ref={avatarRef}>

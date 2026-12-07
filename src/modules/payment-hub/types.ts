@@ -82,4 +82,67 @@ export interface Transfer {
   errorInformation: string | null
   batchId: string | null
   clientCorrelationId: string | null
+  /** The transfer's workflow; its detail is looked up by this. The bff sends it as a string (no precision loss). */
+  workflowInstanceKey?: string | null
+}
+
+/** A workflow variable the importer recorded for a transfer. */
+export interface TransferVariable {
+  id: number
+  workflowKey?: number | null
+  workflowInstanceKey?: number | null
+  name: string
+  value: string | null
+  timestamp: number | null
+}
+
+/** A workflow task the importer recorded for a transfer. */
+export interface TransferTask {
+  id: number
+  workflowKey?: number | null
+  workflowInstanceKey?: number | null
+  timestamp: number | null
+  intent?: string | null
+  recordType?: string | null
+  type?: string | null
+  elementId?: string | null
+}
+
+/** GET /transfer/{workflowInstanceKey}: the transfer, its tasks and its variables. */
+export interface TransferDetail {
+  transfer: Transfer | null
+  tasks: TransferTask[]
+  variables: TransferVariable[]
+}
+
+/** The bff's TransactionRequestState. */
+export const TRANSACTION_REQUEST_STATES = [
+  'INITIATED', 'IN_PROGRESS', 'RECEIVED', 'REQUEST_ACCEPTED', 'ACCEPTED', 'REJECTED', 'FAILED', 'SUCCESS',
+] as const
+
+/** A request to pay (GET /transactionRequests): a payee asks a payer to pay. */
+export interface TransactionRequest {
+  id: number
+  workflowInstanceKey: string | null
+  transactionId: string | null
+  startedAt: number | null
+  completedAt: number | null
+  state: string | null
+  payeeDfspId: string | null
+  payeePartyId: string | null
+  payeePartyIdType: string | null
+  payerDfspId: string | null
+  payerPartyId: string | null
+  payerPartyIdType: string | null
+  amount: number | string | null
+  currency: string | null
+  direction: string | null
+  scenario: string | null
+  clientCorrelationId: string | null
+  errorInformation: string | null
+}
+
+export interface TransactionRequestsPage {
+  content: TransactionRequest[]
+  totalElements: number
 }

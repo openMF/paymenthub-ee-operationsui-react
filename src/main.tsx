@@ -13,13 +13,13 @@ import LoginPage from '@/pages/LoginPage'
 import Dashboard from '@/pages/Dashboard'
 import PaymentHub from '@/pages/PaymentHub'
 import BatchDetail from '@/pages/BatchDetail'
+import TransferDetail from '@/modules/payment-hub/TransferDetail'
 import Vouchers from '@/pages/Vouchers'
 import AccountMapper from '@/pages/AccountMapper'
 import G2PConfig from '@/pages/G2PConfig'
 import Settings from '@/pages/Settings'
 import RBACConfig from '@/pages/RBACConfig'
 import Reporting from '@/pages/Reporting'
-import Visualizations from '@/pages/Visualizations'
 import NotFound from '@/pages/NotFound'
 import AccountMapperSelfService from '@/pages/AccountMapperSelfService'
 
@@ -56,13 +56,13 @@ const router = createBrowserRouter([
               { index: true, element: <Dashboard /> },
               { path: 'payment-hub', element: <PaymentHub /> },
               { path: 'payment-hub/batch/:batchId', element: <BatchDetail /> },
+              { path: 'payment-hub/transfer/:workflowInstanceKey', element: <TransferDetail /> },
               { path: 'vouchers', element: <Vouchers /> },
               { path: 'account-mapper', element: <AccountMapper /> },
               { path: 'g2p-config', element: <G2PConfig /> },
               { path: 'settings', element: <Settings /> },
               { path: 'rbac', element: <RBACConfig /> },
               { path: 'reporting', element: <Reporting /> },
-              { path: 'visualizations', element: <Visualizations /> },
             ],
           },
           { path: '*', element: <NotFound /> },

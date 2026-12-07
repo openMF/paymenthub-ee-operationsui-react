@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchTransfers } from '@/lib/api/paymentHub'
+import { TENANTS } from '@/config/constants'
 import type { Transfer } from './types'
 import StatusBadge from '@/components/shared/StatusBadge'
 import {
@@ -30,30 +32,42 @@ export default function TransfersTab() {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
 
-  const { data: apiData, isLoading, isError, error } = useQuery({
-    queryKey: ['transfers'],
-    queryFn: fetchTransfers,
+  // the BFF pages and filters: one page of 20 was fetched and filtered in the browser (PHEE-535)
+  const { data: apiData, isLoading, isError, error, isPlaceholderData } = useQuery({
+    queryKey: ['transfers', page, perPage, statusFilter, payerFilter],
+    // the previous page stays on screen while the next one loads
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      fetchTransfers({
+        page: page - 1,
+        size: perPage,
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        payerDfspId: payerFilter === 'all' ? undefined : payerFilter,
+      }),
   })
 
   const rows: Transfer[] = apiData?.content ?? []
-  const totalCount: number = apiData?.totalElements ?? rows.length
+  const totalCount: number = apiData?.totalElements ?? 0
+  const totalPages = Math.max(1, Math.ceil(totalCount / perPage))
+  // a page past the end (fewer transfers than before) shows the last one
+  const currentPage = Math.min(page, totalPages)
+  const firstShown = (currentPage - 1) * perPage + 1
 
-  const payers = [...new Set(rows.map((t) => t.payerDfspId).filter((p): p is string => !!p && p !== 'null'))]
+  // the deployment's DFSPs, and any other payer seen: the BFF pages, so the payers on one page aren't all of them
+  const payers = [
+    ...new Set([
+      ...TENANTS,
+      ...rows.map((t) => t.payerDfspId).filter((p): p is string => !!p && p !== 'null'),
+    ]),
+  ]
 
-  const filtered = rows.filter((t) => {
-    if (statusFilter !== 'all' && t.status !== statusFilter) return false
-    if (payerFilter !== 'all' && t.payerDfspId !== payerFilter) return false
-    return true
-  })
-  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
-  const paginated = filtered.slice((page - 1) * perPage, page * perPage)
-
-  const exportRows: Record<string, unknown>[] = filtered.map((t) => ({
+  const exportRows: Record<string, unknown>[] = rows.map((t) => ({
     'Transaction ID': t.transactionId,
     [withTimeZone('Start Time')]: formatTime(t.startedAt),
     [withTimeZone('Completed Time')]: formatTime(t.completedAt),
     'Batch ID': formatField(t.batchId),
     Amount: formatAmount(t.amount, t.currency),
+    Payee: formatField(t.payeePartyId),
     'Payer FSP': formatField(t.payerDfspId),
     Status: t.status ?? 'Unknown',
   }))
@@ -107,8 +121,8 @@ export default function TransfersTab() {
             variant="outline" size="sm" className="gap-1.5 text-xs"
             onClick={() => exportPdf(
               'Transfers',
-              ['Transaction ID', withTimeZone('Start Time'), withTimeZone('Completed Time'), 'Batch ID', 'Amount', 'Payer FSP', 'Status'],
-              filtered.map((t) => [t.transactionId, formatTime(t.startedAt), formatTime(t.completedAt), formatField(t.batchId), formatAmount(t.amount, t.currency), formatField(t.payerDfspId), t.status ?? 'Unknown']),
+              ['Transaction ID', withTimeZone('Start Time'), withTimeZone('Completed Time'), 'Batch ID', 'Amount', 'Payee', 'Payer FSP', 'Status'],
+              rows.map((t) => [t.transactionId, formatTime(t.startedAt), formatTime(t.completedAt), formatField(t.batchId), formatAmount(t.amount, t.currency), formatField(t.payeePartyId), formatField(t.payerDfspId), t.status ?? 'Unknown']),
               `transfers-${csvDate()}.pdf`,
             )}
           >
@@ -130,6 +144,7 @@ export default function TransfersTab() {
               <TableHead>{withTimeZone('Completed Time')}</TableHead>
               <TableHead>Batch ID</TableHead>
               <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Payee</TableHead>
               <TableHead>Payer FSP</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
@@ -138,28 +153,40 @@ export default function TransfersTab() {
             {isLoading
               ? Array.from({ length: SKELETON_ROWS }).map((_, i) => (
                   <TableRow key={i}>
-                    {Array.from({ length: 7 }).map((__, j) => (
+                    {Array.from({ length: 8 }).map((__, j) => (
                       <TableCell key={j}>
                         <div className="h-4 rounded bg-gray-100 animate-pulse w-full" />
                       </TableCell>
                     ))}
                   </TableRow>
                 ))
-              : paginated.length > 0
-                ? paginated.map((transfer) => (
+              : rows.length > 0
+                ? rows.map((transfer) => (
                     <TableRow key={transfer.id}>
-                      <TableCell className="font-medium">{transfer.transactionId}</TableCell>
+                      <TableCell className="font-medium">
+                        {transfer.workflowInstanceKey ? (
+                          <Link
+                            to={`/payment-hub/transfer/${encodeURIComponent(transfer.workflowInstanceKey)}`}
+                            className="text-[#1565C0] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1565C0] rounded-sm"
+                          >
+                            {transfer.transactionId}
+                          </Link>
+                        ) : (
+                          transfer.transactionId
+                        )}
+                      </TableCell>
                       <TableCell>{formatTime(transfer.startedAt)}</TableCell>
                       <TableCell>{formatTime(transfer.completedAt)}</TableCell>
                       <TableCell>{formatField(transfer.batchId)}</TableCell>
                       <TableCell className="text-right">{formatAmount(transfer.amount, transfer.currency)}</TableCell>
+                      <TableCell>{formatField(transfer.payeePartyId)}</TableCell>
                       <TableCell>{formatField(transfer.payerDfspId)}</TableCell>
                       <TableCell><StatusBadge status={transfer.status} /></TableCell>
                     </TableRow>
                   ))
                 : (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                      <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
                         {isError ? 'No transfers loaded.' : 'No records found.'}
                       </TableCell>
                     </TableRow>
@@ -183,15 +210,14 @@ export default function TransfersTab() {
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>
-              {filtered.length === 0
-                ? '0–0 of 0'
-                : `${(page - 1) * perPage + 1}–${Math.min(page * perPage, filtered.length)} of ${totalCount}`
-              }
+              {rows.length === 0
+                ? `0–0 of ${totalCount}`
+                : `${firstShown}–${firstShown + rows.length - 1} of ${totalCount}`}
             </span>
-            <Button variant="outline" size="icon-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <Button variant="outline" size="icon-sm" aria-label="Previous page" disabled={currentPage <= 1 || isPlaceholderData} onClick={() => setPage(currentPage - 1)}>
               <ChevronLeft />
             </Button>
-            <Button variant="outline" size="icon-sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+            <Button variant="outline" size="icon-sm" aria-label="Next page" disabled={currentPage >= totalPages || isPlaceholderData} onClick={() => setPage(currentPage + 1)}>
               <ChevronRight />
             </Button>
           </div>

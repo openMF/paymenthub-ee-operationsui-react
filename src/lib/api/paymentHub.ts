@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 import apiClient from './client'
-import type { BatchSummary, BatchTransfer, MainBatch } from '@/modules/payment-hub/types'
+import type { BatchSummary, BatchTransfer, MainBatch, Transfer, TransferDetail, TransactionRequestsPage } from '@/modules/payment-hub/types'
 
 /** One page of batches (newest first) and the BFF's totals over every batch of the tenant. */
 export interface MainBatchesPage {
@@ -32,11 +32,28 @@ export const fetchMainBatches = async ({
   }
 }
 
-export const fetchTransfers = async () => {
+/**
+ * A page of transfers, newest first, filtered by the BFF. The Transfers tab fetched one page of 20 and filtered and
+ * paged that in the browser, so it never showed older transfers and the filters missed them (PHEE-535).
+ * `page` is 0-based.
+ */
+export interface TransfersPage {
+  content: Transfer[]
+  /** Right only with the BFF fix for PHEE-504; before it, the BFF put its page count here. */
+  totalElements: number
+}
+
+export const fetchTransfers = async ({
+  page = 0,
+  size = 20,
+  status,
+  payerDfspId,
+}: { page?: number; size?: number; status?: string; payerDfspId?: string } = {}): Promise<TransfersPage> => {
   const response = await apiClient.get('/transfers', {
-    params: { page: 0, size: 20 },
+    params: { page, size, ...(status ? { status } : {}), ...(payerDfspId ? { payerDfspId } : {}) },
   })
-  return response.data
+  const body = response.data ?? {}
+  return { content: body.content ?? [], totalElements: body.totalElements ?? 0 }
 }
 
 export const fetchBatchTransactions = async (batchId: string) => {
@@ -123,4 +140,44 @@ export const fetchBatchTransfers = async (batchId: string): Promise<BatchTransfe
     }
   }
   return [...byId.values()]
+}
+
+/** One transfer with its workflow's tasks and variables, by its workflow instance key (PHEE-539). */
+export const fetchTransferDetail = async (workflowInstanceKey: string): Promise<TransferDetail> => {
+  const response = await apiClient.get(`/transfer/${encodeURIComponent(workflowInstanceKey)}`)
+  const body = response.data ?? {}
+  return { transfer: body.transfer ?? null, tasks: body.tasks ?? [], variables: body.variables ?? [] }
+}
+
+/** One page of requests to pay, newest first, filtered by the bff (PHEE-540). */
+export const fetchTransactionRequests = async ({
+  page = 0,
+  size = 20,
+  state,
+  payerDfspId,
+}: { page?: number; size?: number; state?: string; payerDfspId?: string } = {}): Promise<TransactionRequestsPage> => {
+  const response = await apiClient.get('/transactionRequests', {
+    params: { page, size, ...(state ? { state } : {}), ...(payerDfspId ? { payerDfspId } : {}) },
+  })
+  const body = response.data ?? {}
+  return { content: body.content ?? [], totalElements: body.totalElements ?? 0 }
+}
+
+/**
+ * How many transfers match, counted by the bff (one row fetched, `totalElements` read). Used for the failure rate by
+ * payee FSP on Reporting (PHEE-541). Needs the bff fix for PHEE-504, which makes `totalElements` the count.
+ */
+export const fetchTransferCount = async (filter: { payeeDfspId?: string; status?: string }): Promise<number> => {
+  const response = await apiClient.get('/transfers', { params: { page: 0, size: 1, ...filter } })
+  return response.data?.totalElements ?? 0
+}
+
+/**
+ * The newest batches, up to `limit`, with how many there are in all (`totalBatches`). Reporting's ministry chart
+ * reads this: `fetchMainBatches` gets the bff's default page of 10 (PHEE-541).
+ */
+export const fetchBatchesForReport = async (limit: number): Promise<{ data: MainBatch[]; totalBatches: number }> => {
+  const response = await apiClient.get('/batches', { params: { offset: 0, limit } })
+  const body = response.data ?? {}
+  return { data: body.data ?? [], totalBatches: body.totalBatches ?? (body.data ?? []).length }
 }

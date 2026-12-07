@@ -3,7 +3,6 @@ import { User, Lock, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -29,7 +28,6 @@ export default function Login() {
   const [password, setPassword] = useState('')
   // Starts with the default tenant chosen in Settings, if any.
   const [tenant, setTenant] = useState(() => readDefaultTenant() ?? '')
-  const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -163,17 +161,6 @@ export default function Login() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="rememberMe"
-                checked={rememberMe}
-                onCheckedChange={(v) => setRememberMe(Boolean(v))}
-              />
-              <Label htmlFor="rememberMe" className="font-normal cursor-pointer text-sm">
-                Remember me
-              </Label>
             </div>
 
             {error && (
