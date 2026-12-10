@@ -36,8 +36,8 @@ describe('accountMapper', () => {
     })
   })
 
-  it('labels the modality account-mapper reads back without its leading zero', () => {
-    expect(toBeneficiary({ ...record, paymentModality: '1' }).paymentModality).toBe('01 - Mobile Money')
+  it('shows a modality that is not one of the five codes as it is, without guessing a leading zero', () => {
+    expect(toBeneficiary({ ...record, paymentModality: '1' }).paymentModality).toBe('1')
   })
 
   it('labels every modality code as the GovStack spec (section 7.1) defines it', () => {
