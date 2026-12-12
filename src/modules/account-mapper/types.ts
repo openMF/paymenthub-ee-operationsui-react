@@ -18,11 +18,10 @@ export const PAYMENT_MODALITY_CODES = [
 
 export type PaymentModalityCode = (typeof PAYMENT_MODALITY_CODES)[number]['code']
 
-// account-mapper images without PHEE-474 store the modality as a number, so 00 comes back as 0
+// account-mapper returns the modality as stored, 00 to 04 (as text since PHEE-474); anything else is shown as it is
 export function paymentModalityLabel(code: string | null | undefined): string {
   if (!code) return ''
-  const padded = /^\d$/.test(code) ? `0${code}` : code
-  const modality = PAYMENT_MODALITY_CODES.find((m) => m.code === padded)
+  const modality = PAYMENT_MODALITY_CODES.find((m) => m.code === code)
   return modality ? `${modality.code} - ${modality.label}` : code
 }
 
