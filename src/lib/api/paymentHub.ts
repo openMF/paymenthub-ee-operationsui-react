@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios'
 import apiClient from './client'
+import type { CurrencyTotal } from '@/lib/formatTotals'
 import type { BatchSummary, BatchTransfer, MainBatch, Transfer, TransferDetail, TransactionRequestsPage } from '@/modules/payment-hub/types'
 
 /** One page of batches (newest first) and the BFF's totals over every batch of the tenant. */
@@ -7,7 +8,9 @@ export interface MainBatchesPage {
   data: MainBatch[]
   totalBatches: number
   totalTransactions: number
-  totalAmount: number
+  /** Null when the batches are in more than one currency: see `totalsByCurrency` (PHEE-529). */
+  totalAmount: number | null
+  totalsByCurrency: CurrencyTotal[]
 }
 
 /** How many of the latest batches the dashboards' status counts and charts use. */
@@ -28,7 +31,8 @@ export const fetchMainBatches = async ({
     data: body.data ?? [],
     totalBatches: body.totalBatches ?? 0,
     totalTransactions: body.totalTransactions ?? 0,
-    totalAmount: body.totalAmount ?? 0,
+    totalAmount: body.totalAmount ?? null,
+    totalsByCurrency: body.totalsByCurrency ?? [],
   }
 }
 

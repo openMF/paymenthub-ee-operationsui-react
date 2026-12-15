@@ -13,6 +13,8 @@ export interface MainBatch {
   completedAt: number | null
   registeringInstitutionId: string | null
   correlationId: string
+  /** ISO 4217 code of the batch's amounts: one per batch (PHEE-529); null for a batch from before it was stored. */
+  currency?: string | null
   /** For a batch whose flow failed: "Failed Batch Request: <end event> (<errorCode>: <errorDescription>)". */
   note?: string | null
 }
@@ -33,6 +35,8 @@ export interface SubBatchSummary {
   failed: number | null
   ongoing: number | null
   totalAmount: number | null
+  /** The parent batch's currency (PHEE-529). */
+  currency?: string | null
   startedAt: number | null
   completedAt: number | null
 }
@@ -45,6 +49,7 @@ export interface BatchSummary {
   failed: number | null
   ongoing: number | null
   totalAmount: number | null
+  currency?: string | null
   status: string | null
   totalSubBatches: number | null
   subBatchSummaryList: SubBatchSummary[] | null

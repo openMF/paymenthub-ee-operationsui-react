@@ -67,7 +67,7 @@ export default function SubBatchTable({
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">{formatAmount(s.totalAmount)}</TableCell>
+                  <TableCell className="text-right">{formatAmount(s.totalAmount, s.currency)}</TableCell>
                   {!compact && <TableCell>{formatTime(s.startedAt)}</TableCell>}
                   <TableCell><StatusBadge status={s.status} /></TableCell>
                 </TableRow>

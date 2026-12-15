@@ -62,7 +62,7 @@ export default function MainBatchesTab() {
     [withTimeZone('Completed Time')]: formatTime(b.completedAt),
     'Institution ID': formatInstitutionId(b.registeringInstitutionId),
     Instructions: b.totalTransactions,
-    Amount: formatAmount(b.totalAmount),
+    Amount: formatAmount(b.totalAmount, b.currency),
     'Payer FSP': b.payerFsp ?? '-',
     Status: b.status ?? 'Unknown',
   }))
@@ -108,7 +108,7 @@ export default function MainBatchesTab() {
             onClick={() => exportPdf(
               'Main Batches',
               ['Batch Reference', withTimeZone('Start Time'), withTimeZone('Completed Time'), 'Institution ID', 'Instructions', 'Amount', 'Payer FSP', 'Status'],
-              filtered.map((b) => [b.batchId, formatTime(b.startedAt), formatTime(b.completedAt), formatInstitutionId(b.registeringInstitutionId), b.totalTransactions, formatAmount(b.totalAmount), b.payerFsp ?? '-', b.status ?? 'Unknown']),
+              filtered.map((b) => [b.batchId, formatTime(b.startedAt), formatTime(b.completedAt), formatInstitutionId(b.registeringInstitutionId), b.totalTransactions, formatAmount(b.totalAmount, b.currency), b.payerFsp ?? '-', b.status ?? 'Unknown']),
               `main-batches-${csvDate()}.pdf`,
             )}
           >
@@ -158,7 +158,7 @@ export default function MainBatchesTab() {
                       <TableCell>{formatTime(batch.completedAt)}</TableCell>
                       <TableCell>{formatInstitutionId(batch.registeringInstitutionId)}</TableCell>
                       <TableCell className="text-right">{batch.totalTransactions}</TableCell>
-                      <TableCell className="text-right">{formatAmount(batch.totalAmount)}</TableCell>
+                      <TableCell className="text-right">{formatAmount(batch.totalAmount, batch.currency)}</TableCell>
                       <TableCell>{batch.payerFsp ?? '-'}</TableCell>
                       <TableCell>
                         <StatusBadge status={batch.status} />

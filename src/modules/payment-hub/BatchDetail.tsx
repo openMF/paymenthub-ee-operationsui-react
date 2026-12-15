@@ -108,7 +108,7 @@ export default function BatchDetail() {
         <StatCard label="Total Transactions" value={batch?.totalTransactions ?? 0} />
         <StatCard label="Completed" value={batch?.completed ?? 0} />
         <StatCard label="Failed" value={batch?.failed ?? 0} />
-        <StatCard label="Total Amount" value={formatAmount(batch?.totalAmount ?? null)} />
+        <StatCard label="Total Amount" value={formatAmount(batch?.totalAmount ?? null, batch?.currency)} />
       </div>
 
       {/* Batch info + Sub-batches */}
@@ -190,7 +190,7 @@ export default function BatchDetail() {
                       <TableRow key={t.transactionId}>
                         <TableCell className="font-medium">{t.transactionId}</TableCell>
                         <TableCell>{formatField(t.payeeFunctionalId)}</TableCell>
-                        <TableCell className="text-right">{formatAmount(t.amount)}</TableCell>
+                        <TableCell className="text-right">{formatAmount(t.amount, batch?.currency)}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{formatField(t.subBatchId)}</TableCell>
                         <TableCell>{formatTime(t.completedAt)}</TableCell>
                         <TableCell><StatusBadge status={t.status} /></TableCell>

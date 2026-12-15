@@ -45,7 +45,7 @@ describe('BatchDetail', () => {
 
   it('says so when the BFF has no such batch for the tenant, rather than show an empty batch', async () => {
     const api = await import('@/lib/api/paymentHub')
-    vi.mocked(api.fetchMainBatches).mockResolvedValueOnce({ data: [], totalBatches: 0, totalTransactions: 0, totalAmount: 0 })
+    vi.mocked(api.fetchMainBatches).mockResolvedValueOnce({ data: [], totalBatches: 0, totalTransactions: 0, totalAmount: 0, totalsByCurrency: [] })
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={['/payment-hub/batch/B-9']}>

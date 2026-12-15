@@ -3,16 +3,25 @@ import { buildAmountByInstitution, buildFailureRateByDfsp, NO_PAYEE_DFSP } from 
 import type { MainBatch } from '@/modules/payment-hub/types'
 
 // PHEE-541: the ministry and DFSP charts said "not available".
-const batch = (registeringInstitutionId: string | null, completedAmount: number | null, totalAmount = 999) =>
-  ({ registeringInstitutionId, completedAmount, totalAmount }) as unknown as MainBatch
+const batch = (registeringInstitutionId: string | null, completedAmount: number | null, totalAmount = 999, currency: string | null = null) =>
+  ({ registeringInstitutionId, completedAmount, totalAmount, currency }) as unknown as MainBatch
 
 describe('Reporting charts', () => {
   it('sums what was paid (completed amounts) by registering institution, largest first', () => {
     expect(buildAmountByInstitution([batch('health', 10), batch('education', 50), batch('health', 15), batch(null, 5), batch('null', 1)]))
       .toEqual([
-        { institution: 'education', amount: 50 },
-        { institution: 'health', amount: 25 },
-        { institution: 'Not set', amount: 6 },
+        { institution: 'education', currency: null, amount: 50 },
+        { institution: 'health', currency: null, amount: 25 },
+        { institution: 'Not set', currency: null, amount: 6 },
+      ])
+  })
+
+  // PHEE-529: amounts in different currencies aren't added together
+  it('keeps each currency apart, and names it when there is more than one', () => {
+    expect(buildAmountByInstitution([batch('health', 10.5, 0, 'USD'), batch('health', 1000, 0, 'KES'), batch('health', 16.25, 0, 'USD')]))
+      .toEqual([
+        { institution: 'health (KES)', currency: 'KES', amount: 1000 },
+        { institution: 'health (USD)', currency: 'USD', amount: 26.75 },
       ])
   })
 

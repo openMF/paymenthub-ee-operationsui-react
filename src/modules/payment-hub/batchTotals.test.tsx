@@ -44,6 +44,7 @@ beforeEach(() => {
     totalBatches: 136,
     totalTransactions: 544,
     totalAmount: 7072,
+    totalsByCurrency: [],
   }))
 })
 
@@ -56,6 +57,26 @@ describe('batch totals and paging', () => {
     expect(screen.getByText('544')).toBeInTheDocument()
     expect(screen.getByText(/7,072/)).toBeInTheDocument()
     expect(screen.getByText('Of the latest 100')).toBeInTheDocument()
+  })
+
+  // PHEE-529: batches in two currencies have no single total; each currency is shown, and each row its own
+  it('the Dashboard shows a total per currency, and each batch with its currency', async () => {
+    vi.mocked(api.fetchMainBatches).mockResolvedValue({
+      data: [{ ...batch(1), totalAmount: 26.75, currency: 'USD' }, { ...batch(2), totalAmount: 1000, currency: 'KES' }],
+      totalBatches: 2,
+      totalTransactions: 8,
+      totalAmount: null,
+      totalsByCurrency: [
+        { currency: 'KES', batches: 1, totalAmount: 1000, totalApprovedAmount: 0 },
+        { currency: 'USD', batches: 1, totalAmount: 26.75, totalApprovedAmount: 0 },
+      ],
+    })
+
+    renderWithClient(<Dashboard />)
+
+    expect(await screen.findByText('1,000.00 KES · 26.75 USD')).toBeInTheDocument()
+    expect(screen.getByText('26.75 USD')).toBeInTheDocument()
+    expect(screen.getByText('1,000.00 KES')).toBeInTheDocument()
   })
 
   it('the batch list pages through the BFF, so older batches can be reached', async () => {
