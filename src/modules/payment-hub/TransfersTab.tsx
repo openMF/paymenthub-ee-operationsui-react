@@ -19,7 +19,7 @@ import { exportPdf } from '@/lib/exportPdf'
 import { formatAmount } from '@/lib/formatAmount'
 import { formatTime, withTimeZone } from '@/lib/formatTime'
 
-const STATUSES = ['COMPLETED', 'IN_PROGRESS', 'FAILED']
+const STATUSES = ['COMPLETED', 'IN_PROGRESS', 'UNKNOWN', 'EXCEPTION', 'FAILED']
 const SKELETON_ROWS = 5
 
 

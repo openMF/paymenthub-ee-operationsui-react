@@ -63,6 +63,9 @@ export default function BatchDetail() {
     enabled: !!batchId,
   })
   const transactions: BatchTransfer[] = transfersData ?? []
+  // Transfers waiting for an operator: the batch row has no count for them (the bff works it out only for
+  // GET /batch/{id}), so count the transfers (PHEE-477).
+  const unknownCount = transactions.filter((t) => t.status === 'UNKNOWN').length
 
   const { data: summary, isLoading: isSummaryLoading, isError: isSummaryError, error: summaryError } = useQuery({
     queryKey: ['batchSummary', batchId],
@@ -104,10 +107,11 @@ export default function BatchDetail() {
       )}
 
       {/* Info cards */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-5 gap-4">
         <StatCard label="Total Transactions" value={batch?.totalTransactions ?? 0} />
         <StatCard label="Completed" value={batch?.completed ?? 0} />
         <StatCard label="Failed" value={batch?.failed ?? 0} />
+        <StatCard label="Unknown (operator decision)" value={unknownCount} />
         <StatCard label="Total Amount" value={formatAmount(batch?.totalAmount ?? null, batch?.currency)} />
       </div>
 
