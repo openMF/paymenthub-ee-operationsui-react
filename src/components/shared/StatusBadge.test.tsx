@@ -24,6 +24,21 @@ describe('StatusBadge', () => {
     expect(badge.className).toContain('text-blue-700')
   })
 
+  it('renders its own amber badge for UNKNOWN, with an explanation', () => {
+    render(<StatusBadge status="UNKNOWN" />)
+    const badge = screen.getByText('UNKNOWN')
+    expect(badge.className).toContain('bg-amber-100')
+    expect(badge.className).toContain('text-amber-800')
+    expect(badge.getAttribute('title')).toBe('Outcome unknown: operator decision needed')
+  })
+
+  it('renders its own orange badge for EXCEPTION, with an explanation', () => {
+    render(<StatusBadge status="EXCEPTION" />)
+    const badge = screen.getByText('EXCEPTION')
+    expect(badge.className).toContain('bg-orange-100')
+    expect(badge.getAttribute('title')).toBe('Booking or releasing the funds failed: operator decision needed')
+  })
+
   it('renders a grey badge for null status', () => {
     render(<StatusBadge status={null} />)
     const badge = screen.getByText('-')
