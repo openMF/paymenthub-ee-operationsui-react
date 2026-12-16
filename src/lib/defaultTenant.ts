@@ -1,4 +1,4 @@
-import { TENANTS } from '@/config/constants'
+import { configuredTenants } from '@/lib/tenants'
 
 // The tenant the login screen starts with, chosen in Settings and kept in this browser only.
 // The tenant in use is a separate value (`tenant`), set at login and from the header.
@@ -8,7 +8,7 @@ const KEY = 'defaultTenant'
 export function readDefaultTenant(): string | null {
   try {
     const value = localStorage.getItem(KEY)
-    return value && TENANTS.includes(value) ? value : null
+    return value && configuredTenants().includes(value) ? value : null
   } catch {
     return null
   }
@@ -16,6 +16,6 @@ export function readDefaultTenant(): string | null {
 
 /** Saves the default tenant. Throws if the browser refuses to store it, so the caller can say so. */
 export function saveDefaultTenant(tenant: string): void {
-  if (!TENANTS.includes(tenant)) throw new Error(`Unknown tenant: ${tenant}`)
+  if (!configuredTenants().includes(tenant)) throw new Error(`Unknown tenant: ${tenant}`)
   localStorage.setItem(KEY, tenant)
 }
