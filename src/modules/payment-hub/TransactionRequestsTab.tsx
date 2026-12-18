@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { fetchTransactionRequests } from '@/lib/api/paymentHub'
-import { TENANTS } from '@/config/constants'
+import { configuredTenants } from '@/lib/tenants'
 import { TRANSACTION_REQUEST_STATES, type TransactionRequest } from './types'
 import StatusBadge from '@/components/shared/StatusBadge'
 import LoadError from '@/components/shared/LoadError'
@@ -47,7 +47,7 @@ export default function TransactionRequestsTab() {
   const currentPage = Math.min(page, totalPages)
   const firstShown = (currentPage - 1) * perPage + 1
   const payers = [
-    ...new Set([...TENANTS, ...rows.map((r) => r.payerDfspId).filter((p): p is string => !!p && p !== 'null')]),
+    ...new Set([...configuredTenants(), ...rows.map((r) => r.payerDfspId).filter((p): p is string => !!p && p !== 'null')]),
   ]
 
   return (

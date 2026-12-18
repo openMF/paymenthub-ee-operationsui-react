@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select'
 import { AlertCircle, CheckCircle, ImageIcon } from 'lucide-react'
 import { NotAvailable } from '@/components/shared/LoadError'
-import { TENANTS } from '@/config/constants'
+import { configuredTenants } from '@/lib/tenants'
 import { getEnv } from '@/lib/runtime-config'
 import { readDefaultTenant, saveDefaultTenant } from '@/lib/defaultTenant'
 import { errorText } from '@/lib/errorText'
@@ -111,7 +111,7 @@ export default function Settings() {
                         <SelectValue placeholder="Select tenant" />
                       </SelectTrigger>
                       <SelectContent>
-                        {TENANTS.map((t) => (
+                        {configuredTenants().map((t) => (
                           <SelectItem key={t} value={t}>
                             {t}
                           </SelectItem>

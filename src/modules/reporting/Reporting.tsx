@@ -12,7 +12,7 @@ import StatusBadge from '@/components/shared/StatusBadge'
 import { failureReason } from '@/lib/failureReason'
 import LoadError from '@/components/shared/LoadError'
 import { fetchBatchesForReport, fetchMainBatches, LATEST_BATCHES, fetchTransferCount, fetchTransfers } from '@/lib/api/paymentHub'
-import { TENANTS } from '@/config/constants'
+import { configuredTenants } from '@/lib/tenants'
 import { buildAmountByInstitution, buildFailureRateByDfsp, type OutcomeCounts } from './reportingData'
 
 // the volume chart counts the latest transfers (it counted 20, unlabelled)
@@ -72,7 +72,7 @@ async function fetchOutcomeCounts(payeeDfspId?: string): Promise<OutcomeCounts> 
 
 async function fetchFailureCountsByDfsp() {
   const [byDfsp, all] = await Promise.all([
-    Promise.all(TENANTS.map(async (dfsp) => ({ dfsp, counts: await fetchOutcomeCounts(dfsp) }))),
+    Promise.all(configuredTenants().map(async (dfsp) => ({ dfsp, counts: await fetchOutcomeCounts(dfsp) }))),
     fetchOutcomeCounts(),
   ])
   return { byDfsp, all }

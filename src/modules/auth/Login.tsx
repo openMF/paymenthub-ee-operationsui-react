@@ -14,8 +14,7 @@ import { getEnv } from '@/lib/runtime-config'
 import { useToast } from '@/components/shared/ToastProvider'
 import { persistTokens } from '@/lib/keycloak/keycloak'
 import { readDefaultTenant } from '@/lib/defaultTenant'
-
-const TENANTS = ['greenbank', 'bluebank', 'redbank']
+import { configuredTenants, tokenTenants } from '@/lib/tenants'
 
 const LOGOUT_REASON_MESSAGES: Record<string, string> = {
   inactivity: 'Session ended due to inactivity.',
@@ -27,7 +26,9 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   // Starts with the default tenant chosen in Settings, if any.
-  const [tenant, setTenant] = useState(() => readDefaultTenant() ?? '')
+  // the deployment's tenants (VITE_TENANTS): there is no token yet to say which are the user's (PHEE-556)
+  const tenants = configuredTenants()
+  const [tenant, setTenant] = useState(() => readDefaultTenant() ?? (tenants.length === 1 ? tenants[0] : ''))
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -47,6 +48,10 @@ export default function Login() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    if (!tenant) {
+      setError('Select a tenant')
+      return
+    }
     setLoading(true)
 
     try {
@@ -64,7 +69,13 @@ export default function Login() {
         },
       )
       const data = await response.json()
-      if (data.access_token) {
+      const allowed = data.access_token ? tokenTenants(data.access_token) : null
+      if (data.access_token && allowed && !allowed.includes(tenant)) {
+        // the token lists the user's tenants: one they don't belong to isn't offered after login either
+        setError(allowed.length > 0
+          ? `This user can't use ${tenant}. Their tenants: ${allowed.join(', ')}`
+          : "This user doesn't belong to any tenant")
+      } else if (data.access_token) {
         // Persist the ROPC tokens and do a full page load: KeycloakProvider's
         // stored-token path then init()s the shared keycloak-js instance with
         // them. Calling keycloak.init() here instead throws whenever the
@@ -156,11 +167,16 @@ export default function Login() {
                   <SelectValue placeholder="Select tenant" />
                 </SelectTrigger>
                 <SelectContent>
-                  {TENANTS.map((t) => (
+                  {tenants.map((t) => (
                     <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {tenants.length === 0 && (
+                <p role="alert" className="text-xs text-red-600">
+                  No tenants are configured for this deployment (VITE_TENANTS in env-config.js).
+                </p>
+              )}
             </div>
 
             {error && (
@@ -169,7 +185,7 @@ export default function Login() {
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || tenants.length === 0}
               className="w-full bg-[#1565C0] hover:bg-[#0d47a1] text-white h-9 text-sm font-medium"
             >
               {loading ? (

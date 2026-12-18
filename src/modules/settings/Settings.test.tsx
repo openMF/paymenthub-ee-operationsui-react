@@ -13,6 +13,7 @@ beforeEach(() => {
   window.__RUNTIME_CONFIG__ = {
     VITE_API_BASE_URL: 'https://ops-bk.example.test/api/v1',
     VITE_KEYCLOAK_URL: 'https://keycloak-ops.example.test',
+    VITE_TENANTS: 'greenbank,bluebank,redbank',
   }
 })
 

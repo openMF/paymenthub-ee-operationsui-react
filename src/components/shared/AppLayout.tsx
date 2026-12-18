@@ -14,7 +14,8 @@ import {
   User,
   Users,
 } from 'lucide-react'
-import { APP_NAME, DEFAULT_TENANT, TENANTS } from '@/config/constants'
+import { APP_NAME } from '@/config/constants'
+import { pickTenant, userTenants } from '@/lib/tenants'
 import { useAuth } from '@/lib/keycloak/useAuth'
 
 interface NavItem {
@@ -42,10 +43,16 @@ const DETAIL_ROUTES = ['/payment-hub/batch/', '/payment-hub/transfer/']
 export default function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { user, logout } = useAuth()
-  const [tenant, setTenant] = useState(
-    localStorage.getItem('tenant') ?? DEFAULT_TENANT
-  )
+  const { user, logout, token } = useAuth()
+  // only the tenants the user belongs to (the token's `tenants` claim), not a list fixed in the code (PHEE-556)
+  const tenants = userTenants(token)
+  const [tenant, setTenant] = useState(() => {
+    const chosen = pickTenant(localStorage.getItem('tenant'), tenants) ?? ''
+    // every request reads the tenant from localStorage, and the pages' queries start before an effect here would
+    // run, so a saved tenant the user doesn't belong to is replaced now
+    if (chosen && localStorage.getItem('tenant') !== chosen) localStorage.setItem('tenant', chosen)
+    return chosen
+  })
   const [avatarOpen, setAvatarOpen] = useState(false)
   const avatarRef = useRef<HTMLDivElement>(null)
 
@@ -158,7 +165,8 @@ export default function AppLayout() {
             value={tenant}
             onChange={(e) => handleTenantChange(e.target.value)}
           >
-            {TENANTS.map((t) => (
+            {tenants.length === 0 && <option value="">No tenant</option>}
+            {tenants.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>

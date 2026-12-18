@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchTransfers } from '@/lib/api/paymentHub'
-import { TENANTS } from '@/config/constants'
+import { configuredTenants } from '@/lib/tenants'
 import type { Transfer } from './types'
 import StatusBadge from '@/components/shared/StatusBadge'
 import {
@@ -56,7 +56,7 @@ export default function TransfersTab() {
   // the deployment's DFSPs, and any other payer seen: the BFF pages, so the payers on one page aren't all of them
   const payers = [
     ...new Set([
-      ...TENANTS,
+      ...configuredTenants(),
       ...rows.map((t) => t.payerDfspId).filter((p): p is string => !!p && p !== 'null'),
     ]),
   ]
